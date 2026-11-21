@@ -1,6 +1,6 @@
 # Magnet Shift — Durum ve Devam Notu
 
-Son güncelleme: 2026-11-20 (Mac oturumu)
+Son güncelleme: 2026-11-21 (Mac oturumu)
 
 Bu dosya başka bir bilgisayarda devam edecek Claude oturumu için yazıldı. Önce bunu, sonra teknik kurallar için [CLAUDE.md](CLAUDE.md)'yi oku. Kullanıcıyla Türkçe konuş; oyun içi metinler her zaman İngilizce.
 
@@ -12,6 +12,13 @@ Bu dosya başka bir bilgisayarda devam edecek Claude oturumu için yazıldı. Ö
 5. **BOARD hatası:** kök neden kaydın yalnızca game over/Level 50'de yazılmasıydı. Artık her koşu tek satır, her level bitişinde güncelleniyor; eski kayıtlar taşındı.
 - Masaüstünde (Godot 4.6.3, 480x854 / 480x1040) test edildi: 50 level hatasız açılıyor, akışlar (level geçişi, retry, game over, board, Polaris kilidi) çalışıyor. **Telefonda henüz denenmedi**; sesler sentetik, cihazda dinlenmeli.
 - 1.1.0 (code 4) 2026-11-06'da **bu Mac'ten** derlenip Production'a gönderildi (isim/açıklamalar/7 ekran görüntüsü aynı incelemede). Managed publishing kapalı: onaylanınca kendiliğinden yayına girer. Sonraki yükleme `version/code=5` olmalı.
+
+## 2026-11-21 — 1.3.0 (code 8) incelemede; Play Games yayınlandı
+- Play Games Services kuruldu: Cloud projesi `magnet-shift`, Play Games Project/APP_ID `1001577090011`, OAuth consent (External, In production, scopes games/games_lite/drive.appdata). Android credential'lar: Classical (`27:12:D1:6C:…:81:B1`), Post-quantum (`AA:EA:E0:4C:…:17:27`), Debug/test APK (`8E:97:B8:20:…:AA:0C`). App signing ayarları artık **Protected with Play → Play Store protection → Protect app signing key** altında.
+- 4 sıralama + 21 başarım oluşturuldu, kimlikler `scripts/PlayGamesIds.gd`'de; Play Games **yayınlandı** (2026-11-21).
+- Data safety: Personal info → User IDs eklendi (collected, isteğe bağlı, App functionality). Gizlilik politikası push edildi.
+- 1.3.0 (code 8) Production full rollout olarak incelemeye gönderildi (1.2.1 code 7 18 Kasım'da yayına girmişti). `v1.3` main'e birleşti ve push edildi. Sıradaki code 9.
+- Bekleyen: onay gelince mağaza sayfası (10 dil, yeni ekran görüntüleri, video linki — kullanıcı YouTube'a yükleyecek), sonra Store listing experiments (önce ekran görüntüsü A/B, sonra ikon). Telefonda Play Games/bildirim testi yapılmadı.
 
 ## 2026-11-20 — 1.3.0 (code 8) hazırlandı — dal `v1.3` (main'e henüz birleşmedi, push yok)
 Gap analizi sonrası büyük güncelleme. Hepsi sunucusuz ve ücretsiz.
