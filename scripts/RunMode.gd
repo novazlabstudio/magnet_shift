@@ -42,9 +42,16 @@ func clear() -> void:
 func is_active() -> bool:
 	return mode != ""
 
+# Daily Challenge günü, Google Play Games günlük sıralamasıyla AYNI anda döner:
+# Play Games günlükleri sabit UTC-7'de (yıl boyu) gece yarısı sıfırlanır (Türkiye'de 10:00).
+# Yerel tarih kullanılsaydı "Today" sekmesinde iki farklı level'in süreleri karışırdı.
+const CHALLENGE_UTC_OFFSET := -7 * 3600
+
+static func challenge_day() -> String:
+	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + CHALLENGE_UTC_OFFSET)
+
 static func today_seed() -> int:
-	var d = Time.get_date_dict_from_system()
-	return int(d["year"]) * 10000 + int(d["month"]) * 100 + int(d["day"])
+	return int(challenge_day().replace("-", ""))
 
 func _rng() -> RandomNumberGenerator:
 	var r = RandomNumberGenerator.new()

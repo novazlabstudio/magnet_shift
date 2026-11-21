@@ -241,14 +241,14 @@ func clear_fail(level: int) -> void:
 
 # ── Daily Challenge / Endless rekorları ──────────────────────────────────────
 func daily_challenge_state() -> Dictionary:
-	var today = Time.get_date_string_from_system()
+	var today = RunMode.challenge_day()
 	if str(data["dc_date"]) != today:
 		return {"best_ms": 0, "rewarded": false}
 	return {"best_ms": int(data["dc_best_ms"]), "rewarded": bool(data["dc_rewarded"])}
 
 # Döner: {"new_best": bool, "reward": int}
 func on_daily_challenge_clear(ms: int) -> Dictionary:
-	var today = Time.get_date_string_from_system()
+	var today = RunMode.challenge_day()
 	if str(data["dc_date"]) != today:
 		data["dc_date"] = today
 		data["dc_best_ms"] = 0
