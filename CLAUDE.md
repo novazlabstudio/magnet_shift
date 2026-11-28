@@ -47,7 +47,7 @@ GDScript'te (Godot 4) aynı fonksiyon içindeki iki ayrı lambda, dışarıdaki 
 
 ## Sürüm
 - Proje Godot 4.6 ile kaydedilmiş (`config/features` 4.6, sahnelerde `unique_id`). Mac'te `/Applications/Godot 4.6.app` (4.6.3 + şablonlar) var; `/Applications/Godot.app` 4.4.1 diğer oyunlar için, Magnet Shift'i onunla açma.
-- Play Console'a her yüklemede `export_presets.cfg` → `version/code` artırılmalı (1.0.0=1, 1.0.1=2, 1.0.2=3, 1.1.0=4, 1.2.0=5, 1.2.1=7 (code 6 yüklendi ama manifest uyarısıyla kullanılmadı), 1.3.0=8; sıradaki 9).
+- Play Console'a her yüklemede `export_presets.cfg` → `version/code` artırılmalı (1.0.0=1, 1.0.1=2, 1.0.2=3, 1.1.0=4, 1.2.0=5, 1.2.1=7 (code 6 yüklendi ama manifest uyarısıyla kullanılmadı), 1.3.0=8, 1.4.0=9 (hazırlanıyor; 1.3.1 hiç yüklenmedi)).
 - Release keystore ve export parolaları sadece Windows PC'de; ayrıntı ve derleme komutları PROGRESS.md bölüm 5.
 
 ## Analitik
@@ -106,3 +106,10 @@ GDScript'te (Godot 4) aynı fonksiyon içindeki iki ayrı lambda, dışarıdaki 
 - Sonuç paneli butonlarını değiştirmek için `_rebind(btn, yazı, Callable)`; modlar için `_present_panel(...)`. Tanıtım kartları "intro_card" grubunda, sonuç ekranında silinir.
 - Android eklentisi değişirse `tools/build_services.sh` (AAR commit'li). Play Games kimlikleri `scripts/PlayGamesIds.gd`; APP_ID değişince AAR yeniden derlenmeli.
 - Test: `tools/test_harness/README.md` (Runner senaryoları; mağaza görüntüsü 1080x1920 ve video).
+
+## 1.4: Çevrimiçi Sıralama (kendi sunucumuz) ve ARCADE
+- Sunucu `server/` (Go + PostgreSQL), ortak stüdyo sunucusu (Aruba) üzerinde `https://api.novazlabstudio.com/magnetshift/`. Ayrıntı ve komutlar `docs/SERVER.md`. Sunucu kodu değişince: testler (yerel PG) → `./server/deploy/deploy.sh release`. Gök Akını aynı makinede (`/dronestrike/`, 8080/8081) — onun dosyalarına/servisine dokunma; Magnet Shift portları 8090/8091.
+- İstemci `Online` (autoload): `Online.submit(board, değer, süre_sn, gün)`; sıralamalar `endless|dash|vortex|daily`. Sunucu sınırları `server/config.go` (ör. Dash ≤ 18 m/sn, Endless ≥ 3 sn/bölüm, Daily günü sunucunun günüyle aynı olmalı). Oyunda hız/süre değişirse bu sınırları da güncelle.
+- Daily Challenge günü `RunMode.CHALLENGE_UTC_OFFSET = +3 sa` = sunucunun gün sınırı (Türkiye saati). Biri değişirse öteki de değişmeli.
+- Ekranlar: `OnlineBoard.open(katman, "dash")`, `NameDialog`. Başsız (headless) çalışmada Online hiç bağlanmaz; test düzeneği `OnlineKeys.gd`'yi kopyaya almaz (sahte oyuncu oluşmasın), sahte sunucu `Runner.fake_server`.
+- ARCADE: `ArcadeKit.start(mod)` hak/reklam kapısı (günde 2 ücretsiz, `Progress.ARCADE_FREE_PER_DAY`), sahneler `scenes/PolarityDash.tscn`, `scenes/MagnetVortex.tscn`; çizimler tek düğümde `_draw` (fizik motoru yok). Coin'ler tur sonunda `Progress.add_coins` ile cüzdana. Sonuç `Progress.on_arcade_result` → rekor + ödül + `Online.submit`.

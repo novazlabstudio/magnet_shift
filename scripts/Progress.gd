@@ -34,6 +34,8 @@ const AWARDS := [
 	{"id": "shopper", "icon": "🛍️", "title": "Style Points", "desc": "Buy something in the shop"},
 	{"id": "endless10", "icon": "♾️", "title": "Endless Climber", "desc": "Reach stage 10 in Endless"},
 	{"id": "daily_clear", "icon": "📅", "title": "Daily Runner", "desc": "Clear a Daily Challenge"},
+	{"id": "dash500", "icon": "⚡", "title": "Polarity Pro", "desc": "Fly 500 m in Polarity Dash"},
+	{"id": "vortex1000", "icon": "🌀", "title": "Scrap Tycoon", "desc": "Score 1000 in Magnet Vortex"},
 ]
 
 # ── Mağaza: hareket izi (trail). Görünüm TrailFX.gd'de; oynanışa etkisi yok ──
@@ -54,6 +56,10 @@ const DAILY_REWARDS := [20, 30, 40, 50, 60, 80, 150]
 const STREAK_BONUS := {3: 50, 7: 150, 14: 300, 30: 500}
 const DAILY_CHALLENGE_REWARD := 40
 const CONTINUE_COIN_PRICE := 150
+# ARCADE yan modları (Polarity Dash, Magnet Vortex): Level 1 bitince açılır; her mod günde 2 kez ücretsiz,
+# sonrası her oyun için 1 ödüllü reklam. Gün yerel tarihe göre döner.
+const ARCADE_FREE_PER_DAY := 2
+const ARCADE_MODES := ["dash", "vortex"]
 
 var data: Dictionary = {
 	"awards": {}, "coins_total": 0, "zaps": 0, "clean_clears": 0,
@@ -70,6 +76,7 @@ var data: Dictionary = {
 	"notif_asked": false,
 	"stats_purchases": 0,
 	"magnets_seen": [],
+	"arcade_day": "", "arcade_plays": {}, "dash_best": 0, "vortex_best": 0, "arcade_seen": false,
 }
 
 var _layer: CanvasLayer
@@ -267,6 +274,7 @@ func on_daily_challenge_clear(ms: int) -> Dictionary:
 	if reward > 0:
 		add_coins(reward, "DailyChallenge")
 	PlayGames.submit_score("daily", ms)
+	Online.submit("daily", ms, ms / 1000.0, today)
 	return {"new_best": new_best, "reward": reward}
 
 func on_endless_stage(stage: int) -> bool:
@@ -277,6 +285,45 @@ func on_endless_stage(stage: int) -> bool:
 		unlock("endless10")
 	_save()
 	PlayGames.submit_score("endless", stage)
+	return new_best
+
+# ── ARCADE (yan modlar) ──────────────────────────────────────────────────────
+func _arcade_roll() -> void:
+	var today = Time.get_date_string_from_system()
+	if str(data["arcade_day"]) != today or typeof(data["arcade_plays"]) != TYPE_DICTIONARY:
+		data["arcade_day"] = today
+		data["arcade_plays"] = {}
+
+func arcade_plays_today(mode: String) -> int:
+	_arcade_roll()
+	return int(data["arcade_plays"].get(mode, 0))
+
+func arcade_free_left(mode: String) -> int:
+	return maxi(0, ARCADE_FREE_PER_DAY - arcade_plays_today(mode))
+
+# Bir oyun hakkı kullanılır (ücretsiz ya da reklamla açılmış)
+func arcade_use(mode: String, via_ad: bool) -> void:
+	_arcade_roll()
+	data["arcade_plays"][mode] = arcade_plays_today(mode) + 1
+	_save()
+	AnalyticsManager.design_event("Arcade:%s:Start:%s" % [mode.capitalize(), "Ad" if via_ad else "Free"])
+
+func arcade_best(mode: String) -> int:
+	return int(data.get(mode + "_best", 0))
+
+# Tur sonu: rekor kaydı + çevrimiçi sıralama. Dönüş: yeni rekor mu
+func on_arcade_result(mode: String, value: int, duration: float) -> bool:
+	var new_best = value > arcade_best(mode)
+	if new_best:
+		data[mode + "_best"] = value
+	if mode == "dash" and value >= 500:
+		unlock("dash500")
+	elif mode == "vortex" and value >= 1000:
+		unlock("vortex1000")
+	_mark_day()
+	_save()
+	Online.submit(mode, value, duration)
+	AnalyticsManager.design_event("Arcade:%s:Over" % mode.capitalize(), float(value))
 	return new_best
 
 func total_stars(all_stars: Array) -> int:

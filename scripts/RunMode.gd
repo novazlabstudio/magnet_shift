@@ -7,7 +7,7 @@ extends Node
 #   - Yeni mıknatıslar: KAYAN mıknatıs (sütun mıknatısı içeri doğru gidip gelir) ve İTEN mıknatıs
 #     (kırmızı; basılı tutunca oyuncuyu uzağa iter, alttaysa yukarı fırlatır). İten mıknatıslar yalnızca
 #     EKLENİR, hiçbir mıknatısın yerini almaz: level'in çözümü bozulmaz.
-# Daily Challenge tohumu tarihtir: o gün herkes aynı level'i oynar, Play Games'te süre yarışır.
+# Daily Challenge tohumu tarihtir: o gün herkes aynı level'i oynar, kendi sunucumuzdaki günlük sıralamada süre yarışır.
 
 const ENDLESS_SCENE := "res://scenes/Endless.tscn"
 const ENDLESS_HEARTS := 3
@@ -17,6 +17,7 @@ var stage: int = 1          # endless: şu anki stage
 var hearts: int = ENDLESS_HEARTS
 var run_coins: int = 0      # endless koşusunda toplanan coin
 var continued: bool = false # endless: reklamla devam bir kez
+var run_start_ms: int = 0   # endless koşusunun başladığı an (sunucuya gönderilen süre için)
 var _cache_key: String = ""
 var _run_salt: int = 0
 var _cache: Dictionary = {}
@@ -27,6 +28,7 @@ func start_endless() -> void:
 	hearts = ENDLESS_HEARTS
 	run_coins = 0
 	continued = false
+	run_start_ms = Time.get_ticks_msec()
 	_run_salt = randi()
 	AnalyticsManager.design_event("Endless:Start")
 	LevelTransition.flash_and_load(ENDLESS_SCENE)
@@ -42,10 +44,10 @@ func clear() -> void:
 func is_active() -> bool:
 	return mode != ""
 
-# Daily Challenge günü, Google Play Games günlük sıralamasıyla AYNI anda döner:
-# Play Games günlükleri sabit UTC-7'de (yıl boyu) gece yarısı sıfırlanır (Türkiye'de 10:00).
-# Yerel tarih kullanılsaydı "Today" sekmesinde iki farklı level'in süreleri karışırdı.
-const CHALLENGE_UTC_OFFSET := -7 * 3600
+# Daily Challenge günü, sunucudaki günlük sıralamayla AYNI anda döner: Türkiye saatiyle (UTC+3, yaz saati yok)
+# gece yarısı (server/periods.go). Yerel tarih kullanılsaydı günlük sıralamada iki farklı level'in süreleri karışırdı;
+# sunucu başka günün level'iyle gelen süreyi zaten reddeder.
+const CHALLENGE_UTC_OFFSET := 3 * 3600
 
 static func challenge_day() -> String:
 	return Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + CHALLENGE_UTC_OFFSET)
@@ -132,3 +134,7 @@ func remix(levels: Dictionary, base_num: int) -> Dictionary:
 	_cache_key = key
 	_cache = d
 	return d
+
+# Endless koşusunun şu ana kadarki süresi (sn)
+func run_seconds() -> float:
+	return clampf((Time.get_ticks_msec() - run_start_ms) / 1000.0, 0.0, 20000.0)

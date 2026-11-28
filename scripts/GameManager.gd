@@ -1785,6 +1785,7 @@ func _on_mode_complete() -> void:
 		var best_before = int(Progress.data["endless_best"])
 		Progress.on_endless_stage(cleared)
 		Progress._mark_day()
+		Online.submit("endless", cleared, RunMode.run_seconds())
 		AnalyticsManager.design_event("Endless:Clear:Stage%02d" % min(cleared, 99))
 		_present_panel(true, "STAGE %d CLEAR" % cleared,
 			"💰 %d coins this run   ⏱ %s" % [total_score, Progress.format_time(_elapsed_ms)],
@@ -1802,7 +1803,7 @@ func _on_mode_complete() -> void:
 		_present_panel(true, "DAILY CLEAR",
 			"⏱ %s%s" % [Progress.format_time(_elapsed_ms), "   ⚡ NEW BEST" if res["new_best"] else ""],
 			total, {"retry": ["🔁 FASTER", _on_retry],
-				"next": ["🌍 RANK", func(): PlayGames.show_leaderboards("daily")] if PlayGames.available() else null})
+				"next": ["🏆 RANK", func(): _open_board("daily")]})
 
 func _on_mode_death() -> void:
 	var fail_text = "ZAPPED" if player and player.death_cause == "laser" else "CAUGHT"
@@ -1835,10 +1836,14 @@ func _on_mode_death() -> void:
 					RunMode.hearts = 1
 					AnalyticsManager.design_event("Endless:Continue")
 					LevelTransition.flash_and_load(RunMode.ENDLESS_SCENE))]
-	if PlayGames.available():
-		slots["next"] = ["🌍 RANK", func(): PlayGames.show_leaderboards("endless")]
+	slots["next"] = ["🏆 RANK", func(): _open_board("endless")]
 	_present_panel(false, "ENDLESS OVER", "Cleared %d stages   💰 %d" % [cleared, total_score],
 		"♾️ Best: stage %d" % best + ("  ·  NEW RECORD!" if cleared >= best and cleared > 0 else ""), slots)
+
+func _open_board(b: String) -> void:
+	var ui = get_node_or_null("UILayer")
+	if ui:
+		OnlineBoard.open(ui, b)
 
 # Sonuç panelini mod için doldurur. slots: "retry" / "next" / "restart" → [yazı, Callable] ya da yok (gizli)
 func _present_panel(success: bool, status: String, sub: String, total: String, slots: Dictionary) -> void:

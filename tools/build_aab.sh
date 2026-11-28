@@ -46,6 +46,11 @@ PY
 fi
 grep -q 'android.hardware.screen.portrait' "$MANIFEST" || { echo "HATA: manifest'e screen.portrait eklenemedi" >&2; exit 1; }
 
+# Çevrimiçi sıralama anahtarı (git'e girmez): yoksa mağaza sürümünde sıralama sessizce kapalı kalırdı
+OK_KEYS=scripts/OnlineKeys.gd
+grep -q 'API_BASE := "https://' "$OK_KEYS" 2>/dev/null && [ "$(grep -o 'SIGNING_KEY := "[0-9a-f]*"' "$OK_KEYS" | wc -c)" -gt 60 ] \
+  || { echo "HATA: $OK_KEYS yok ya da eksik — önce ./server/deploy/deploy.sh keys" >&2; exit 1; }
+
 CODE=$(grep -m1 '^version/code=' export_presets.cfg | cut -d= -f2)
 NAME=$(grep -m1 '^version/name=' export_presets.cfg | cut -d= -f2 | tr -d '"')
 

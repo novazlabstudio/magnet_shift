@@ -100,7 +100,73 @@ var _bot_t := 0.0
 var _bot_best_y := INF
 var _bot_stuck := 0.0
 var _bot_black := {}
+# Polarity Dash otopilotu: önündeki ilk kısıtlamaya göre kutup seçer (blok → öbür ray, kapı → kapının rengi)
+var dash_bot := false
+var dash_bot_err := 0.0   # >0: ara sıra yanlış karar (ölüm ekranını görmek için)
+func _process(_delta: float) -> void:
+	if not dash_bot:
+		return
+	var g = gm()
+	if g == null or not ("pol" in g) or not g.alive or not g.started:
+		return
+	var want = 0
+	for o in g.obstacles:
+		if o["x"] + o["w"] < g.dist - 10:
+			continue
+		if o["x"] > g.dist + g.speed * 0.75:
+			break
+		if o["kind"] == "gate":
+			want = int(o["c"])
+		elif o["kind"] == "spike":
+			want = -int(o["c"])
+		else:
+			continue
+		break
+	if dash_bot_err > 0 and randf() < dash_bot_err * _delta:
+		want = -g.pol
+	if want != 0 and want != g.pol:
+		g.flip()
+
+# Magnet Vortex otopilotu: bombasız en yakın hurdaya git, yük 7+ olunca girdaba; bomba yapışırsa bırak
+var vortex_bot := false
+var _vb := {"release": 0.0}
+func _vortex_bot(delta: float) -> void:
+	var g = gm()
+	if g == null or not ("crusher" in g) or g.over or not g.started:
+		return
+	if _vb["release"] > 0.0:
+		_vb["release"] -= delta
+		g.touching = false
+		return
+	var load_n = g._load()
+	for it in g.items:
+		if it["state"] == "stuck" and it["kind"] == "bomb":
+			_vb["release"] = 0.25
+			g._release()
+			return
+	g.touching = true
+	var target: Vector2
+	if load_n >= 7 or (load_n > 0 and g.time_left < 4.0):
+		target = g.crusher
+	else:
+		var bestd = 1e9
+		target = g.mpos
+		for it in g.items:
+			if it["state"] != "free" or it["kind"] == "bomb":
+				continue
+			var near_bomb = false
+			for b in g.items:
+				if b["kind"] == "bomb" and b["state"] == "free" and b["p"].distance_to(it["p"]) < 120:
+					near_bomb = true
+			var d = it["p"].distance_to(g.mpos) + (400.0 if near_bomb else 0.0)
+			if d < bestd:
+				bestd = d
+				target = it["p"]
+	g.finger = target - g.FINGER_OFFSET
+
 func _physics_process(delta: float) -> void:
+	if vortex_bot:
+		_vortex_bot(delta)
 	if not bot_on:
 		return
 	var g = gm()
@@ -185,9 +251,174 @@ func play_level(path: String, max_t: float) -> void:
 			break
 	bot_on = false
 
+# Sahte sıralama sunucusu (ekran görüntüleri için; gerçek sunucuya bağlanılmaz)
+var fake_named := false
+func fake_server(method: String, path: String, body: String) -> Dictionary:
+	if path == "/v1/register":
+		return {"code": 200, "data": {"token": "t".repeat(64), "name": "Player-48213", "custom": false}}
+	if path == "/v1/name":
+		var n = JSON.parse_string(body)["name"]
+		if n.to_lower().contains("taken"):
+			return {"code": 409, "data": {"error": "taken"}}
+		return {"code": 200, "data": {"name": n, "custom": true}}
+	if path.begins_with("/v1/rewards"):
+		return {"code": 200, "data": {"rewards": [], "badges": {"g": 2, "s": 1, "b": 3}}}
+	if path.begins_with("/v1/scores"):
+		return {"code": 200, "data": {"status": "counted"}}
+	if path.begins_with("/v1/board"):
+		var b = path.get_slice("board=", 1).get_slice("&", 0)
+		var names = ["NeonFox", "Mıknatıs Kral", "ZapQueen", "Polaris_77", "Ferro Fan", "Kenji", "Lucía", "MagnetMax", "Ayşe", "SkyRunner", "Bolt", "Tomasz"]
+		var vals = {"endless": [41, 37, 33, 30, 28, 25, 22, 20, 18, 15, 12, 9], "dash": [2410, 2150, 1890, 1702, 1530, 1388, 1204, 990, 870, 640, 510, 333],
+			"vortex": [8420, 7710, 6980, 6100, 5540, 4980, 4420, 3900, 3310, 2770, 2200, 1650], "daily": [21340, 23110, 24980, 26200, 27950, 29400, 31020, 33800, 36100, 39990, 44210, 51800]}
+		var e = []
+		for i in 12:
+			e.append({"rank": i + 1, "name": names[i], "value": vals[b][i], "hero": i % 7, "badges": {"g": max(0, 3 - i), "s": i % 3, "b": i % 2}, "me": false})
+		var me = {"rank": 27, "name": Online.player_name(), "value": vals[b][11] / 2, "hero": 0, "badges": {"g": 2, "s": 1, "b": 3}, "me": true}
+		return {"code": 200, "data": {"board": b, "ends_in": 5 * 3600 + 720, "entries": e, "me": me, "total": 140, "asc": b == "daily",
+			"rewards": [40, 25, 15], "prev": [{"rank": 1, "name": "NeonFox"}, {"rank": 2, "name": "Kenji"}, {"rank": 3, "name": "Ayşe"}]}}
+	return {"code": 404, "data": {}}
+
 func _run() -> void:
 	await wait(0.3)
 	match scen:
+		"live":
+			# Canlı sunucuya uçtan uca deneme (anahtar, test kopyasına konmayan asıl dosyadan okunur)
+			var txt = FileAccess.get_file_as_string(OS.get_environment("MS_KEYS"))
+			var base = txt.get_slice("API_BASE := \"", 1).get_slice("\"", 0)
+			var key = txt.get_slice("SIGNING_KEY := \"", 1).get_slice("\"", 0)
+			Online.configure_for_test(base, key, Callable())
+			Online._kick()
+			for i in 40:
+				if Online.registered():
+					break
+				await wait(0.25)
+			print("DBG live registered=", Online.registered(), " name=", Online.player_name())
+			var res = {}
+			Online.rename("E2E Tester", func(ok, code): res["rename"] = [ok, code])
+			await wait(2.0)
+			print("DBG live rename=", res.get("rename"))
+			Online.submit("dash", 123, 30.0)
+			Online.submit("vortex", 2222, 61.0)
+			Online.submit("daily", 31000, 31.0, RunMode.challenge_day())
+			Online.submit("endless", 3, 40.0)
+			for i in 40:
+				if (Online.state()["queue"] as Array).is_empty():
+					break
+				await wait(0.25)
+			print("DBG live queue_left=", (Online.state()["queue"] as Array).size())
+			for b in ["dash", "vortex", "daily", "endless"]:
+				var r2 = {}
+				Online.fetch_board(b, "day", func(ok, d): r2["ok"] = ok; r2["d"] = d)
+				for i in 40:
+					if r2.has("ok"):
+						break
+					await wait(0.25)
+				var me = r2["d"].get("me", {}) if r2.get("ok") else {}
+				print("DBG live board ", b, " ok=", r2.get("ok"), " total=", r2["d"].get("total"), " me=", me)
+			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+			await wait(0.8)
+			OnlineBoard.open(gm().get_node("UI"), "vortex")
+			await wait(2.5)
+			await shot("50_live_board")
+		"arcade":
+			seed_save(2, 80, false)
+			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+			await wait(0.8)
+			await shot("40_menu_arcade_new")
+			var ui = gm().get_node("UI")
+			gm()._show_arcade(ui)
+			await wait(0.8)
+			await shot("41_arcade_panel")
+			# iki ücretsiz hakkı harca: üçüncüsü reklam ister
+			Progress.arcade_use("dash", false)
+			Progress.arcade_use("dash", false)
+			for c in ui.get_children():
+				if c is ColorRect and c.color.a > 0.9:
+					c.queue_free()
+			await wait(0.2)
+			gm()._show_arcade(ui)
+			await wait(0.6)
+			await shot("42_arcade_ad_needed")
+			var w0 = Progress.wallet()
+			ArcadeKit.start("dash")
+			await wait(1.5)
+			print("DBG arcade plays dash=", Progress.arcade_plays_today("dash"), " scene=", get_tree().current_scene.name, " wallet+", Progress.wallet() - w0)
+		"vortex":
+			seed_save(12, 100, false)
+			Progress.data["vortex_best"] = 900
+			get_tree().change_scene_to_file("res://scenes/MagnetVortex.tscn")
+			await wait(0.8)
+			await shot("30_vortex_intro")
+			await tap(Vector2(240, 500))
+			vortex_bot = true
+			await wait(5.0)
+			await shot("31_vortex_play")
+			await wait(9.0)
+			await shot("32_vortex_play2")
+			for i in 120:
+				if gm().over:
+					break
+				await wait(0.5)
+			vortex_bot = false
+			await wait(1.2)
+			await shot("33_vortex_result")
+			print("DBG vortex score=", gm().score, " coins=", gm().coins, " biggest=", gm().biggest, " played=", gm().played)
+		"dash":
+			seed_save(12, 100, false)
+			Progress.data["trail"] = "neon"; Progress.data["trails"] = ["none", "neon"]
+			Progress.data["dash_best"] = 140
+			get_tree().change_scene_to_file("res://scenes/PolarityDash.tscn")
+			await wait(0.8)
+			await shot("20_dash_intro")
+			await tap(Vector2(240, 700))
+			dash_bot = true
+			await wait(3.5)
+			await shot("21_dash_run")
+			await wait(5.0)
+			await shot("22_dash_run2")
+			await wait(6.0)
+			await shot("23_dash_run3")
+			print("DBG dash m=", int(gm().dist / 40.0), " coins=", gm().coins, " alive=", gm().alive)
+			dash_bot_err = 1.0
+			for i in 60:
+				if gm().over:
+					break
+				await wait(0.5)
+			await wait(0.6)
+			await shot("24_dash_result")
+			print("DBG dash over m=", int(gm().dist / 40.0), " wallet=", Progress.wallet(), " best=", Progress.arcade_best("dash"))
+		"board":
+			seed_save(12, 520, false)
+			Online.configure_for_test("https://fake", "k".repeat(32), fake_server)
+			Online._kick()
+			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+			await wait(0.6)
+			var ui = gm().get_node("UI")
+			var bd = OnlineBoard.open(ui, "endless")
+			await wait(0.6)
+			await shot("10_board_welcome")
+			var dlg = bd.get_children().filter(func(c): return c is NameDialog)
+			if dlg.size() > 0:
+				dlg[0]._edit.text = "taken name"
+				dlg[0]._on_save()
+				await wait(0.3)
+				await shot("11_name_taken")
+				dlg[0]._edit.text = "Doğan"
+				dlg[0]._on_save()
+			await wait(0.4)
+			await shot("12_board_endless_day")
+			bd._select("dash", "week")
+			await wait(0.4)
+			await shot("13_board_dash_week")
+			bd._select("daily", "month")
+			await wait(0.4)
+			await shot("14_board_daily")
+			bd._select("vortex", "quarter")
+			await wait(0.4)
+			await shot("15_board_vortex_season")
+			bd._select("runs", "day")
+			await wait(0.4)
+			await shot("16_board_runs")
 		"menu":
 			seed_save(12, 520, true)
 			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")

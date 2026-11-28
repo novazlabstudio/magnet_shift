@@ -19,6 +19,19 @@ func _ready():
 	#	DirAccess.remove_absolute(OS.get_user_data_dir() + "/onboarding_done.dat")
 	_build()
 	_play_menu_music()
+	# Çevrimiçi sıralama: dönem ödülleri (ilk 3) menü açılınca sorulur, gelirse coin + bildirim
+	Online.rewards_granted.connect(_on_online_rewards)
+	Online.check_rewards()
+
+func _on_online_rewards(rewards: Array) -> void:
+	var names = {"endless": "ENDLESS", "dash": "POLARITY DASH", "vortex": "MAGNET VORTEX", "daily": "DAILY CHALLENGE"}
+	var periods = {"day": "DAILY", "week": "WEEKLY", "month": "MONTHLY", "quarter": "SEASON"}
+	var medals = ["🥇", "🥈", "🥉"]
+	for r in rewards:
+		var rank = clampi(int(r.get("rank", 1)), 1, 3)
+		Progress.toast(medals[rank - 1], "%s %s · #%d" % [periods.get(str(r.get("period")), ""), names.get(str(r.get("board")), ""), rank],
+			"+%d COINS" % int(r.get("coins", 0)))
+	SoundManager.play_sfx("trophy", -4.0)
 
 func _play_menu_music():
 	var path = "res://audio/music_01.wav"
@@ -83,7 +96,7 @@ func _build():
 	# ── Üst çubuk: BOARD, AWARDS · ses · LEVELS ──
 	var max_lvl = _load_max_level()
 	var top_bar = []
-	top_bar.append_array(_top_button(ui, Vector2(14, 14), 84.0, "podium", Color(1.0, 0.75, 0.0), "BOARD", func(): _show_leaderboard(ui)))
+	top_bar.append_array(_top_button(ui, Vector2(14, 14), 84.0, "podium", Color(1.0, 0.75, 0.0), "BOARD", func(): OnlineBoard.open(ui)))
 	top_bar.append_array(_top_button(ui, Vector2(104, 14), 84.0, "trophy", Color(1.0, 0.5, 0.85), "AWARDS", func(): _show_awards(ui)))
 	top_bar.append_array(_top_button(ui, Vector2(194, 14), 84.0, "shop", Color(0.35, 0.9, 1.0), "SHOP", func(): _show_shop(ui)))
 	top_bar.append_array(_top_button(ui, Vector2(374, 14), 84.0, "portal", Color(0.3, 1.0, 0.5), "LEVELS", func(): _show_level_select(ui)))
@@ -1022,123 +1035,6 @@ func _show_awards(ui: CanvasLayer):
 	overlay.add_child(close_btn)
 	_add_play_games_button(overlay, vh, "🎮 PLAY GAMES", func(): PlayGames.show_achievements())
 
-func _show_leaderboard(ui: CanvasLayer):
-	var overlay = ColorRect.new()
-	overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	overlay.color = Color(0.0, 0.0, 0.0, 0.92)
-	ui.add_child(overlay)
-	var title = Label.new()
-	title.text = "🏆 LEADERBOARD"
-	title.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.position.y = 180
-	title.add_theme_font_size_override("font_size", 32)
-	title.add_theme_color_override("font_color", Color(1.0, 0.85, 0.0))
-	title.add_theme_color_override("font_shadow_color", Color(0.5, 0.3, 0.0, 0.8))
-	title.add_theme_constant_override("shadow_outline_size", 8)
-	overlay.add_child(title)
-	var lb_bg = ColorRect.new()
-	lb_bg.size = Vector2(360, 300)
-	lb_bg.position = Vector2(60, 230)
-	lb_bg.color = Color(0.04, 0.04, 0.16, 0.98)
-	overlay.add_child(lb_bg)
-	var lb_top = ColorRect.new()
-	lb_top.size = Vector2(360, 3)
-	lb_top.position = Vector2(60, 230)
-	lb_top.color = Color(1.0, 0.8, 0.0, 0.8)
-	overlay.add_child(lb_top)
-	var lb_bot = ColorRect.new()
-	lb_bot.size = Vector2(360, 3)
-	lb_bot.position = Vector2(60, 527)
-	lb_bot.color = Color(1.0, 0.8, 0.0, 0.8)
-	overlay.add_child(lb_bot)
-	var entries = Leaderboard.load_entries()
-	var medals = ["🥇", "🥈", "🥉", "4.", "5."]
-	if entries.size() == 0:
-		var empty = Label.new()
-		empty.text = "No scores yet!\nPlay to set a record 🎮"
-		empty.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		empty.position.y = 340
-		empty.add_theme_font_size_override("font_size", 20)
-		empty.add_theme_color_override("font_color", Color(0.5, 0.5, 0.7, 0.8))
-		overlay.add_child(empty)
-	else:
-		for i in min(entries.size(), 5):
-			var e = entries[i]
-			var row_y = 244 + i * 54
-			var is_top = i == 0
-			var row_bg = ColorRect.new()
-			row_bg.size = Vector2(354, 46)
-			row_bg.position = Vector2(63, row_y)
-			row_bg.color = Color(0.12, 0.1, 0.0, 1.0) if is_top else Color(0.06, 0.06, 0.14, 0.8)
-			overlay.add_child(row_bg)
-			var medal = Label.new()
-			medal.text = medals[i]
-			medal.position = Vector2(72, row_y + 10)
-			medal.add_theme_font_size_override("font_size", 22)
-			overlay.add_child(medal)
-			var score_lbl = Label.new()
-			score_lbl.text = "%d coins" % e["score"]
-			score_lbl.position = Vector2(108, row_y + 10)
-			score_lbl.size = Vector2(150, 32)
-			score_lbl.add_theme_font_size_override("font_size", 20)
-			score_lbl.add_theme_color_override("font_color",
-				Color(1.0, 0.85, 0.0) if is_top else Color(0.75, 0.75, 0.95))
-			overlay.add_child(score_lbl)
-			var lvl_lbl2 = Label.new()
-			lvl_lbl2.text = "Lvl %d" % e["level"]
-			lvl_lbl2.position = Vector2(268, row_y + 12)
-			lvl_lbl2.size = Vector2(60, 28)
-			lvl_lbl2.add_theme_font_size_override("font_size", 16)
-			lvl_lbl2.add_theme_color_override("font_color", Color(0.5, 0.5, 0.8, 0.8))
-			overlay.add_child(lvl_lbl2)
-			var date_lbl = Label.new()
-			date_lbl.text = e["date"].substr(5, 5)
-			date_lbl.position = Vector2(330, row_y + 14)
-			date_lbl.size = Vector2(80, 24)
-			date_lbl.add_theme_font_size_override("font_size", 13)
-			date_lbl.add_theme_color_override("font_color", Color(0.4, 0.4, 0.6, 0.7))
-			overlay.add_child(date_lbl)
-	var close_bg = ColorRect.new()
-	close_bg.size = Vector2(200, 58)
-	close_bg.position = Vector2(140, 560)
-	close_bg.color = Color(0.1, 0.05, 0.3, 1.0)
-	overlay.add_child(close_bg)
-	var close_line = ColorRect.new()
-	close_line.size = Vector2(200, 3)
-	close_line.position = Vector2(140, 560)
-	close_line.color = Color(0.6, 0.3, 1.0, 0.8)
-	overlay.add_child(close_line)
-	var close_btn = Button.new()
-	close_btn.text = "✕  CLOSE"
-	close_btn.size = Vector2(200, 58)
-	close_btn.position = Vector2(140, 560)
-	close_btn.flat = true
-	close_btn.add_theme_font_size_override("font_size", 22)
-	close_btn.add_theme_color_override("font_color", Color(0.7, 0.5, 1.0))
-	close_btn.pressed.connect(func(): overlay.queue_free())
-	overlay.add_child(close_btn)
-	if PlayGames.available():
-		# Global sıralama (Google Play Games): CLOSE sağa kayar, solda GLOBAL
-		for n in [close_bg, close_line, close_btn]:
-			n.position.x = 250
-		var gl_bg = ColorRect.new()
-		gl_bg.size = Vector2(200, 58)
-		gl_bg.position = Vector2(30, 560)
-		gl_bg.color = Color(0.03, 0.22, 0.12, 1.0)
-		overlay.add_child(gl_bg)
-		var gl = Button.new()
-		gl.text = "🌍 GLOBAL"
-		gl.size = Vector2(200, 58)
-		gl.position = Vector2(30, 560)
-		gl.flat = true
-		gl.add_theme_font_size_override("font_size", 22)
-		gl.add_theme_color_override("font_color", Color(0.5, 1.0, 0.6))
-		gl.pressed.connect(func(): PlayGames.show_leaderboards())
-		overlay.add_child(gl)
-	ScreenUtil.shift_children(overlay, ScreenUtil.center_offset(self))
-
 func _show_level_select(ui: CanvasLayer):
 	var max_lvl = _load_max_level()
 	var all_stars = _load_all_stars()
@@ -1906,9 +1802,10 @@ func _mode_button(ui: CanvasLayer, pos: Vector2, w: float, accent: Color, text: 
 		ui.add_child(s)
 
 func _build_mode_buttons(ui: CanvasLayer, y: float, max_lvl: int) -> void:
+	# Üç mod yan yana: ENDLESS · DAILY (Level 5) · ARCADE (Level 1 bitince)
 	var unlocked = max_lvl >= 5
 	var best = int(Progress.data["endless_best"])
-	_mode_button(ui, Vector2(90, y), 146, Color(0.75, 0.5, 1.0), "♾️ ENDLESS",
+	_mode_button(ui, Vector2(38, y), 130, Color(0.75, 0.5, 1.0), "♾️ ENDLESS",
 		("BEST: STAGE %d" % best if best > 0 else "NEW MAGNETS!") if unlocked else "REACH LVL 5", not unlocked,
 		func():
 			if unlocked:
@@ -1917,13 +1814,156 @@ func _build_mode_buttons(ui: CanvasLayer, y: float, max_lvl: int) -> void:
 				_menu_toast("Reach Level 5 to unlock Endless"))
 	var dc = Progress.daily_challenge_state()
 	var dsub = "TODAY: " + Progress.format_time(dc["best_ms"]) if dc["best_ms"] > 0 else "+%d 💰 TODAY" % Progress.DAILY_CHALLENGE_REWARD
-	_mode_button(ui, Vector2(244, y), 146, Color(1.0, 0.7, 0.25), "📅 DAILY",
+	_mode_button(ui, Vector2(175, y), 130, Color(1.0, 0.7, 0.25), "📅 DAILY",
 		dsub if unlocked else "REACH LVL 5", not unlocked,
 		func():
 			if unlocked:
 				RunMode.start_daily()
 			else:
 				_menu_toast("Reach Level 5 to unlock the Daily Challenge"))
+	var arc_ok = ArcadeKit.unlocked()
+	var free_left = 0
+	for m in Progress.ARCADE_MODES:
+		free_left += Progress.arcade_free_left(m)
+	var asub = ("%d FREE PLAYS" % free_left if free_left > 0 else "🎬 PLAY MORE") if arc_ok else "CLEAR LVL 1"
+	_mode_button(ui, Vector2(312, y), 130, Color(0.35, 1.0, 0.7), "🎮 ARCADE", asub, not arc_ok,
+		func():
+			if arc_ok:
+				_show_arcade(ui)
+			else:
+				_menu_toast("Clear Level 1 to unlock the Arcade"))
+	if arc_ok and not bool(Progress.data.get("arcade_seen", false)):
+		var badge = Label.new()
+		badge.text = "NEW"
+		badge.position = Vector2(406, y - 9)
+		badge.add_theme_font_override("font", UIFont.title(1))
+		badge.add_theme_font_size_override("font_size", 10)
+		badge.add_theme_color_override("font_color", Color(0.05, 0.05, 0.1))
+		var sb = StyleBoxFlat.new()
+		sb.bg_color = Color(1.0, 0.85, 0.2)
+		sb.set_corner_radius_all(4)
+		sb.content_margin_left = 4
+		sb.content_margin_right = 4
+		badge.add_theme_stylebox_override("normal", sb)
+		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ui.add_child(badge)
+
+# ── ARCADE: iki yan mod ─────────────────────────────────────────────────────
+func _show_arcade(ui: CanvasLayer) -> void:
+	if not bool(Progress.data.get("arcade_seen", false)):
+		Progress.data["arcade_seen"] = true
+		Progress._save()
+	AnalyticsManager.design_event("Arcade:Open")
+	var p = _overlay_panel(ui, "🎮 ARCADE", Color(0.35, 1.0, 0.7))
+	var overlay: Control = p["overlay"]
+	var top: float = p["top"]
+	var sub = Label.new()
+	sub.text = "Two quick magnet games · %d free plays each per day" % Progress.ARCADE_FREE_PER_DAY
+	sub.position = Vector2(0, 58 + top)
+	sub.size = Vector2(480, 20)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_override("font", UIFont.title(1))
+	sub.add_theme_font_size_override("font_size", 11)
+	sub.add_theme_color_override("font_color", Color(0.7, 0.8, 0.95))
+	overlay.add_child(sub)
+	var descs = {
+		"dash": "Tap to flip between the red and blue rails. Pass gates in their color, dodge the sparks!",
+		"vortex": "Drag a giant magnet, pull in scrap and feed the vortex. Let go of bombs before they blow!",
+	}
+	var y = 88.0 + top
+	for mode in Progress.ARCADE_MODES:
+		_arcade_card(overlay, mode, descs[mode], y)
+		y += 262.0
+
+func _arcade_card(overlay: Control, mode: String, desc: String, y: float) -> void:
+	var col: Color = ArcadeKit.COLORS[mode]
+	var card = Panel.new()
+	card.position = Vector2(20, y)
+	card.size = Vector2(440, 248)
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color(0.04, 0.05, 0.1, 0.98)
+	sb.border_color = Color(col.r, col.g, col.b, 0.8)
+	sb.set_border_width_all(2)
+	sb.border_width_left = 5
+	sb.set_corner_radius_all(16)
+	card.add_theme_stylebox_override("panel", sb)
+	overlay.add_child(card)
+	var prev = Node2D.new()
+	prev.set_script(load("res://scripts/arcade/ArcadePreview.gd"))
+	prev.mode = mode
+	prev.position = Vector2(80, 82)
+	card.add_child(prev)
+	var t = Label.new()
+	t.text = "%s %s" % [ArcadeKit.ICONS[mode], ArcadeKit.TITLES[mode]]
+	t.position = Vector2(152, 16)
+	t.add_theme_font_override("font", UIFont.title(2))
+	t.add_theme_font_size_override("font_size", 17)
+	t.add_theme_color_override("font_color", col.lightened(0.3))
+	card.add_child(t)
+	var d = Label.new()
+	d.text = desc
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size = Vector2(272, 0)
+	d.position = Vector2(152, 44)
+	d.size = Vector2(272, 60)
+	d.add_theme_font_override("font", UIFont.title(0))
+	d.add_theme_font_size_override("font_size", 11)
+	d.add_theme_color_override("font_color", Color(0.78, 0.82, 0.95))
+	card.add_child(d)
+	var best = Progress.arcade_best(mode)
+	var b = Label.new()
+	b.text = ("BEST  " + OnlineBoard.fmt_value(mode, best)) if best > 0 else "NO RECORD YET"
+	b.position = Vector2(152, 116)
+	b.add_theme_font_override("font", UIFont.title(2))
+	b.add_theme_font_size_override("font_size", 13)
+	b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if best > 0 else Color(0.55, 0.6, 0.75))
+	card.add_child(b)
+	var rank = Button.new()
+	rank.text = "🏆 RANK"
+	rank.position = Vector2(330, 108)
+	rank.size = Vector2(96, 32)
+	rank.focus_mode = Control.FOCUS_NONE
+	rank.flat = true
+	rank.add_theme_font_override("font", UIFont.title(1))
+	rank.add_theme_font_size_override("font_size", 11)
+	rank.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
+	rank.pressed.connect(func(): OnlineBoard.open(overlay, mode))
+	card.add_child(rank)
+	var play_bg = ColorRect.new()
+	play_bg.position = Vector2(16, 160)
+	play_bg.size = Vector2(408, 54)
+	play_bg.color = Color(col.r * 0.25, col.g * 0.25, col.b * 0.3, 1.0)
+	card.add_child(play_bg)
+	var line = ColorRect.new()
+	line.position = Vector2(16, 212)
+	line.size = Vector2(408, 2)
+	line.color = col
+	card.add_child(line)
+	var play = Button.new()
+	play.text = ArcadeKit.play_label(mode)
+	play.position = Vector2(16, 160)
+	play.size = Vector2(408, 54)
+	play.flat = true
+	play.focus_mode = Control.FOCUS_NONE
+	play.add_theme_font_override("font", UIFont.title(2))
+	play.add_theme_font_size_override("font_size", 17)
+	play.add_theme_color_override("font_color", col.lightened(0.35))
+	play.pressed.connect(func():
+		play.disabled = true
+		ArcadeKit.start(mode, func(ok: bool):
+			if not ok and is_instance_valid(play):
+				play.disabled = false
+				play.text = "Ad not ready · try again"))
+	card.add_child(play)
+	var left = Label.new()
+	left.text = ArcadeKit.sub_label(mode)
+	left.position = Vector2(0, 220)
+	left.size = Vector2(440, 18)
+	left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	left.add_theme_font_override("font", UIFont.title(1))
+	left.add_theme_font_size_override("font_size", 10)
+	left.add_theme_color_override("font_color", Color(0.6, 0.65, 0.85))
+	card.add_child(left)
 
 # ── Ortak tam ekran panel ────────────────────────────────────────────────────
 func _overlay_panel(ui: CanvasLayer, title_text: String, accent: Color) -> Dictionary:

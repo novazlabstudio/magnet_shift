@@ -1,8 +1,19 @@
 # Magnet Shift — Durum ve Devam Notu
 
-Son güncelleme: 2026-11-21 (Mac oturumu)
+Son güncelleme: 2026-11-28 (Mac oturumu)
 
 Bu dosya başka bir bilgisayarda devam edecek Claude oturumu için yazıldı. Önce bunu, sonra teknik kurallar için [CLAUDE.md](CLAUDE.md)'yi oku. Kullanıcıyla Türkçe konuş; oyun içi metinler her zaman İngilizce.
+
+## 2026-11-28 — 1.4.0 (code 9) geliştirmesi: kendi sıralama sunucumuz + ARCADE (2 yan mod)
+- **Sunucu** `server/` (Go, Gök Akını'nın sunucusundan uyarlandı), stüdyonun ortak Aruba VPS'inde (188.213.171.84) ayrı servis: `magnetshift-api` (127.0.0.1:8090, yönetici 8091), veritabanı `magnetshift`, Caddy parçası `/etc/caddy/games/magnetshift.caddy` → **https://api.novazlabstudio.com/magnetshift/** (CANLI, 2026-11-28). Gece yedeği 04:40 (`/var/backups/magnetshift`, 14 gün). Komutlar: `./server/deploy/deploy.sh setup|release|keys|stats|backup|logs`. Testler: `TEST_DATABASE_URL="postgres://postgres:$(cat ~/sdk/pg_test_pw)@127.0.0.1:54329/postgres"` (yerel PG ~/sdk). Ayrıntı `docs/SERVER.md`.
+- Sıralamalar: ENDLESS (bölüm), DASH (metre), VORTEX (puan) günlük/haftalık/aylık/çeyreklik; DAILY (Daily Challenge süresi) yalnızca günlük. Dönemler Türkiye saatiyle gece yarısı; Daily Challenge günü de artık UTC+3 (eskiden Play Games için UTC-7). Dönem bitince her sıralamanın ilk 3'üne coin (gün 40/25/15 … çeyrek 800/500/300) + altın/gümüş/bronz rozet; en az 3 oyuncu şartı.
+- Oyun: `Online` autoload (kuyruk, tekrar deneme, ödül onayı), `OnlineBoard` (BOARD butonu; sekmeler + dönemler + "YOU" satırı + dünkü şampiyonlar; RUNS sekmesi eski yerel tablo), `NameDialog` (ilk açılışta ücretsiz ad; sonra ödüllü reklamla). Anahtar `scripts/OnlineKeys.gd` gitignored — `deploy.sh keys` yazar; `build_aab.sh` anahtarsız derlemeyi reddeder. Play Games sıralama butonları kaldırıldı (başarımlar duruyor).
+- **ARCADE** (menüde ENDLESS/DAILY yanında, Level 1 bitince açılır, ilk açılışta NEW): her mod günde 2 ücretsiz, sonra her oyun 1 ödüllü reklam (`Progress.arcade_*`, `ArcadeKit`).
+  - ⚡ **Polarity Dash** (`scripts/arcade/PolarityDash.gd`): yatay sonsuz koşu; dokun → kutup değişir, kahraman kendi renginin rayına (üst kırmızı / alt mavi) çekilir; kıvılcımlı bloklar, renk kapıları, coin. Bir kez reklamla devam.
+  - 🌀 **Magnet Vortex** (`scripts/arcade/MagnetVortex.gd`): 60 sn; mıknatısı sürükle, hurdayı topla, girdaba at (yük çarpanı ×4'e kadar); bombalar yapışınca fitil yanar — bırakıp at; saat +5 sn (en çok +20).
+  - Ortak arayüz `ArcadeHUD` (duraklat, sonuç, PLAY AGAIN/RANK/MENU). Yeni sesler `tools/gen_sfx_arcade.py` (flip, coin, boom, crush, gate). 2 yeni ödül: dash500, vortex1000 (Play Games'te karşılığı yok).
+- Test düzeneği senaryoları: board, dash (otopilot), vortex (otopilot), arcade, live (canlı sunucuya uçtan uca; `MS_KEYS=~/magnet_shift/scripts/OnlineKeys.gd`). Canlı deneme oyuncusu silindi; canlı DB boş.
+- **Mağaza öncesi yapılacaklar:** gizlilik politikası güncellemesi `~/magnet_shift_policy` (yerelde commit'li, push KULLANICI ONAYIYLA), Data safety: Personal info → Name (kullanıcı adı, isteğe bağlı), App activity → Other user-generated content/App interactions (skorlar) — App functionality; mağaza metnine ARCADE + sıralama. Telefonda test.
 
 ## 2026-11-06 — 1.1.0 (code 4) geliştirmeleri (Mac oturumu)
 1. **Ölüm animasyonu yeniden tasarlandı:** eski "iki dikdörtgen" + kare parçacıklar kaldırıldı. Lazer: elektrik arkları, mavi titreşim, kömürleşme, alev, kül; bekçi: darbe, savrulma, sersemleme yıldızları, dişli parçaları. Kamera kahramana yakınlaşır, sarsılır, vinyet; "Ahh!" + zap/darbe sesi senkron (sesler `tools/gen_sfx.py` ile sentezlendi).

@@ -4,6 +4,8 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 SCR=${MS_SCR:-/tmp/magnet_shift_harness}
 T=$SCR/ms_test
 rsync -a --exclude .git --exclude android/build --exclude build --exclude .godot ~/magnet_shift/ $T/
+# Gerçek sunucuya bağlanmasın (sahte oyuncu oluşmasın): anahtar dosyası kopyalanmaz
+rm -f $T/scripts/OnlineKeys.gd
 cp $HERE/AnalyticsStub.gd $T/scripts/AnalyticsManager.gd
 cp $HERE/AdStub.gd $T/scripts/AdManager.gd
 mkdir -p $T/test
@@ -20,7 +22,7 @@ python3 -I - "$T/project.godot" <<'PY'
 import sys
 p=sys.argv[1]; s=open(p).read()
 if "TestRunner=" not in s:
-    s=s.replace('RunMode="*res://scripts/RunMode.gd"\n','RunMode="*res://scripts/RunMode.gd"\nTestRunner="*res://test/Runner.gd"\n',1)
+    s=s.replace('Online="*res://scripts/Online.gd"\n','Online="*res://scripts/Online.gd"\nTestRunner="*res://test/Runner.gd"\n',1)
 open(p,"w").write(s)
 PY
 if [ -n "$MS_WIN" ]; then
