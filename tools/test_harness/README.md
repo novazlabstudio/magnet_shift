@@ -11,6 +11,7 @@ kullanıcı klasörü `magnet_shift_test` olur, Android eklentileri kapatılır 
     MS_WIN=1080x1920 ./tools/test_harness/sync.sh; MS_RES=1080x1920 ./tools/test_harness/shoot.sh store   # mağaza görüntüleri
     MS_WIN=1080x1920 ./tools/test_harness/sync.sh; MS_RES=1080x1920 MS_TIMEOUT=1500 MS_EXTRA="--write-movie $MS_SCR/trailer.avi --fixed-fps 30" ./tools/test_harness/shoot.sh video
 
-Senaryolar `Runner.gd` içinde: menu, menu_new, endless, endless_over, daily, result, skip, gameover, magnets, smoke, store, video, bot.
+Senaryolar `Runner.gd` içinde: menu, menu_new, endless, endless_over, daily, result, skip, gameover, magnets, smoke, store, video, bot, board, dash, vortex, arcade, flow, live.
+`flow`: telefondaki gerçek yol, GERÇEK dokunuşlarla (menü → ARCADE → PLAY → duraklat → MAIN MENU → reklamla oyna → sonuç → MENU); `tap_button(yazı)` butona basılmazsa üstündeki engelleyici katmanları yazar. Sahneyi doğrudan açan senaryolar sahne geçişi (LevelTransition) hatalarını YAKALAMAZ — yeni ekran eklerken flow benzeri bir senaryo yaz.
 `bot`: görüş hattı otopilotu (lazer/bekçiye doğru uçmaz, platformların kenarından kayar). Kolay level'leri bitirir, zorlarda ölür.
 macOS'ta `timeout` yok: `to <saniye> komut` kullanılır.

@@ -29,6 +29,7 @@ func setup(m: String) -> ArcadeHUD:
 func _ready() -> void:
 	layer = 10
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	LevelTransition.fade_in()   # geçişin siyah perdesini kaldır (yoksa oyun siyah ekranın arkasında kalır)
 	vh = ScreenUtil.viewport_height(get_parent())
 	top = ScreenUtil.safe_top(get_parent())
 	var bar = ColorRect.new()

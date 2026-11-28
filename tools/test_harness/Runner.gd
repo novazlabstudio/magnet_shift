@@ -58,6 +58,41 @@ func drag(a: Vector2, b: Vector2) -> void:
 	var r = e.duplicate(); r.pressed = false; r.position = b; r.global_position = b
 	Input.parse_input_event(r)
 
+# Görünür bir butonu yazısına göre bulup ORTASINA gerçek dokunuş gönderir (butonu doğrudan tetiklemez)
+func _find_button(n: Node, text: String) -> Button:
+	for c in n.get_children():
+		var r = _find_button(c, text)
+		if r:
+			return r
+	if n is Button and n.is_visible_in_tree() and not n.disabled and n.text.contains(text):
+		return n
+	return null
+
+func _blockers(n: Node, p: Vector2, out: Array) -> void:
+	if n is Control and n.is_visible_in_tree() and n.mouse_filter != Control.MOUSE_FILTER_IGNORE and n.get_global_rect().has_point(p):
+		out.append("%s(%s,%s)" % [n.name, n.get_class(), n.mouse_filter])
+	for c in n.get_children():
+		_blockers(c, p, out)
+
+func tap_button(text: String) -> bool:
+	var b = _find_button(get_tree().root, text)
+	if b == null:
+		print("DBG button not found: ", text)
+		return false
+	var hit = {"n": 0}
+	var cb = func(): hit["n"] += 1
+	b.pressed.connect(cb)
+	var pos = b.get_global_rect().get_center()
+	await tap(pos)
+	await wait(0.05)
+	if is_instance_valid(b):
+		b.pressed.disconnect(cb)
+	if hit["n"] == 0:
+		var bl = []
+		_blockers(get_tree().root, pos, bl)
+		print("DBG tap on '", text, "' at ", pos, " NOT pressed; controls there: ", bl)
+	return true
+
 func gm() -> Node:
 	return get_tree().current_scene
 
@@ -281,6 +316,64 @@ func fake_server(method: String, path: String, body: String) -> Dictionary:
 func _run() -> void:
 	await wait(0.3)
 	match scen:
+		"flow":
+			# Telefondaki gerçek yol: menü → ARCADE → PLAY (dokunuş) → oyun → duraklat → MAIN MENU → reklamla oyna → sonuç → MENU
+			seed_save(3, 80, false)
+			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+			await wait(1.0)
+			await tap_button("ARCADE")
+			await wait(0.6)
+			await tap_button("PLAY  ·  2 FREE")
+			await wait(1.4)
+			print("DBG flow scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " trans=", LevelTransition.is_transitioning)
+			await shot("60_flow_dash_loaded")
+			await tap(Vector2(240, 700))
+			await wait(1.5)
+			await shot("61_flow_dash_running")
+			await tap_button("II")
+			await wait(0.4)
+			await shot("62_flow_paused")
+			await tap_button("MAIN MENU")
+			await wait(1.4)
+			print("DBG flow scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " paused=", get_tree().paused)
+			await shot("63_flow_back_menu")
+			Progress.arcade_use("vortex", false)
+			Progress.arcade_use("vortex", false)
+			await tap_button("ARCADE")
+			await wait(0.6)
+			await tap_button("WATCH AD")
+			await wait(1.6)
+			print("DBG flow scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " vortex plays=", Progress.arcade_plays_today("vortex"))
+			await shot("64_flow_vortex_after_ad")
+			await tap(Vector2(240, 500))
+			await wait(0.5)
+			gm().time_left = 0.3
+			await wait(1.8)
+			await shot("65_flow_vortex_result")
+			await tap_button("WATCH AD & PLAY")
+			await wait(1.6)
+			print("DBG flow again scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " vortex plays=", Progress.arcade_plays_today("vortex"))
+			await tap(Vector2(240, 500))
+			await wait(0.3)
+			gm().time_left = 0.2
+			await wait(1.8)
+			await tap_button("MENU")
+			await wait(1.5)
+			print("DBG flow end scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a)
+			await shot("66_flow_end_menu")
+			# Dash: öl → sonuç → PLAY AGAIN (dash hakkı 1 kaldı) → öl → MENU
+			await tap_button("ARCADE")
+			await wait(0.6)
+			await tap_button("PLAY  ·  1 FREE")
+			await wait(1.4)
+			await tap(Vector2(240, 700))
+			await wait(0.5)
+			gm()._die()
+			await wait(2.0)
+			await shot("67_flow_dash_over")
+			await tap_button("MENU")
+			await wait(1.5)
+			print("DBG flow dash->menu scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a)
 		"live":
 			# Canlı sunucuya uçtan uca deneme (anahtar, test kopyasına konmayan asıl dosyadan okunur)
 			var txt = FileAccess.get_file_as_string(OS.get_environment("MS_KEYS"))
