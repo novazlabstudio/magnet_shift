@@ -91,37 +91,69 @@ func toggle_pause() -> void:
 	_button("⌂  MAIN MENU", Vector2(110, vh * 0.5 + 12), Vector2(260, 52), Color(0.75, 0.8, 1.0), func():
 		AnalyticsManager.design_event("Arcade:%s:Quit" % mode.capitalize())
 		go_menu()).reparent(_pause_panel, false)
+	_button("❓  HOW TO PLAY", Vector2(110, vh * 0.5 + 76), Vector2(260, 48), Color(0.9, 0.85, 0.5), func():
+		HowTo.overlay(_pause_panel, mode)).reparent(_pause_panel, false)
 
 func go_menu() -> void:
 	get_tree().paused = false
 	LevelTransition.flash_and_load("res://scenes/MainMenu.tscn")
 
-# ── Tanıtım kartı (ilk dokunuşa kadar) ─────────────────────────────────────
-func show_intro(title: String, lines: Array, hint: String) -> void:
+# ── Tanıtım (ilk dokunuşa kadar) ───────────────────────────────────────────
+# İlk 3 oyunda ayrıntılı "HOW TO PLAY" kartı; sonra kısa başlık + "❓ HOW TO PLAY" butonu.
+const HOWTO_FULL_TIMES := 3
+const SUMMARY := {
+	"dash": "Tap to flip RED ↔ BLUE · match the gates · dodge the sparks",
+	"vortex": "Hold & drag · feed the vortex · lift your finger to throw bombs",
+}
+
+func show_intro(_m: String = "") -> void:
 	_intro = Control.new()
 	_intro.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_intro.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(_intro)
-	var y0 = vh * 0.5 - 150
-	var card = Panel.new()
-	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.position = Vector2(40, y0)
-	card.size = Vector2(400, 96 + lines.size() * 30)
-	card.add_theme_stylebox_override("panel", _card_style(0.9))
-	_intro.add_child(card)
-	var t = _label(title, Vector2(0, 16), Vector2(400, 34), 22, accent.lightened(0.3), 4)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	t.reparent(card, false)
-	var y = 60.0
-	for l in lines:
-		var ll = _label(l, Vector2(10, y), Vector2(380, 26), 13, Color(0.88, 0.9, 1.0), 1)
-		ll.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		ll.reparent(card, false)
-		y += 30.0
-	var h = _label(hint, Vector2(0, y0 + card.size.y + 24), Vector2(480, 30), 18, Color(1, 1, 1), 4)
+	var seen_all = Progress.data.get("howto_seen", {})
+	if typeof(seen_all) != TYPE_DICTIONARY:
+		seen_all = {}
+	var seen = int(seen_all.get(mode, 0))
+	seen_all[mode] = seen + 1
+	Progress.data["howto_seen"] = seen_all
+	Progress._save()
+	var hint_y: float
+	if seen < HOWTO_FULL_TIMES:
+		var c = HowTo.card(mode)
+		var y0 = max(top + 72.0, (vh - c.size.y - 50.0) * 0.5)
+		c.position = Vector2(20, y0)
+		_intro.add_child(c)
+		hint_y = y0 + c.size.y + 10
+	else:
+		var y0 = vh * 0.5 - 120
+		var card = Panel.new()
+		card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.position = Vector2(40, y0)
+		card.size = Vector2(400, 150)
+		card.add_theme_stylebox_override("panel", _card_style(0.9))
+		_intro.add_child(card)
+		var t = _label("%s %s" % [ArcadeKit.ICONS[mode], ArcadeKit.TITLES[mode]], Vector2(0, 18), Vector2(400, 34), 22, accent.lightened(0.3), 4)
+		t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t.reparent(card, false)
+		var l = _label(SUMMARY[mode], Vector2(20, 58), Vector2(360, 40), 12, Color(0.85, 0.88, 1.0), 1)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size = Vector2(360, 0)
+		l.size = Vector2(360, 40)
+		l.reparent(card, false)
+		var hb = _button("❓  HOW TO PLAY", Vector2(110, 100), Vector2(180, 36), Color(0.75, 0.8, 1.0), func():
+			HowTo.overlay(self, mode))
+		hb.add_theme_font_size_override("font_size", 12)
+		hb.reparent(card, false)
+		hint_y = y0 + 166
+	var h = _label("TAP ANYWHERE TO START" if mode == "dash" else "TOUCH ANYWHERE TO START", Vector2(0, hint_y), Vector2(480, 30), 17, Color(1, 1, 1), 4)
 	h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	h.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+	h.add_theme_constant_override("outline_size", 6)
 	h.reparent(_intro, false)
 	var tw = h.create_tween().set_loops()
-	tw.tween_property(h, "modulate:a", 0.25, 0.55)
+	tw.tween_property(h, "modulate:a", 0.3, 0.55)
 	tw.tween_property(h, "modulate:a", 1.0, 0.55)
 
 func hide_intro() -> void:

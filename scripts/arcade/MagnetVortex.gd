@@ -49,6 +49,7 @@ var mag_vis: Node2D
 var hud: ArcadeHUD
 var _tick_t := 0.0
 var clock_bonus := 0.0
+var _warned_bomb := false   # ilk yapışan bombada "parmağını kaldır" uyarısı (her turda bir kez)
 
 func _ready() -> void:
 	vh = get_viewport().get_visible_rect().size.y
@@ -68,12 +69,7 @@ func _ready() -> void:
 	hud = ArcadeHUD.new().setup("vortex")
 	add_child(hud)
 	_hud()
-	hud.show_intro("🌀 MAGNET VORTEX", [
-		"HOLD & DRAG to pull scrap metal",
-		"Drop your load into the VORTEX",
-		"Bigger loads = bigger multiplier",
-		"💣 Bombs stick too: LET GO to throw them!",
-	], "TOUCH TO START")
+	hud.show_intro()
 	AnalyticsManager.design_event("Arcade:Vortex:Open")
 
 func ScreenUtil_safe_top() -> float:
@@ -253,6 +249,10 @@ func _update_items(delta: float) -> void:
 					SoundManager.play_sfx("coin" if it["kind"] == "coin" else "flip", -16.0, randf_range(1.6, 2.0))
 					if it["kind"] == "bomb" and it["fuse"] < 0.0:
 						it["fuse"] = FUSE
+						if not _warned_bomb:
+							_warned_bomb = true
+							hud.float_text("💣 LIFT YOUR FINGER!", mpos + Vector2(0, -90), Color(1.0, 0.45, 0.3), 20, 30.0)
+						SoundManager.play_sfx("zap", -14.0, 1.8)
 			else:
 				it["v"] *= 1.0 - 0.35 * delta
 				if it["v"].length() < 25.0:
@@ -525,21 +525,9 @@ func _draw_item(it: Dictionary, tm: float) -> void:
 			draw_line(Vector2.ZERO, Vector2(5, 2), Color(0.1, 0.2, 0.25), 2.0)
 			draw_rect(Rect2(-3, -16, 6, 4), Color(0.3, 0.95, 0.9))
 		"bomb":
-			draw_set_transform(p, 0.0, Vector2(sc, sc))
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			var lit = it["fuse"] > 0.0
-			if lit:
-				var rate = 4.0 + (FUSE - it["fuse"]) * 7.0
-				var on = int(tm * rate) % 2 == 0
-				draw_circle(Vector2.ZERO, 20, Color(1.0, 0.2, 0.1, 0.25 if on else 0.08))
-			draw_circle(Vector2.ZERO, 13, Color(0.1, 0.1, 0.13))
-			draw_circle(Vector2(-4, -4), 4, Color(0.4, 0.4, 0.5, 0.6))
-			draw_rect(Rect2(-3.5, -17, 7, 5), Color(0.35, 0.35, 0.4))
-			draw_line(Vector2(0, -17), Vector2(5, -22), Color(0.8, 0.7, 0.5), 2.0)
-			var light = Color(1.0, 0.15, 0.1) if lit and int(tm * 10) % 2 == 0 else Color(0.5, 0.1, 0.1)
-			draw_circle(Vector2(0, 2), 3.5, light)
-			if lit:
-				draw_circle(Vector2(5, -22), 2.5 + randf() * 1.5, Color(1.0, 0.85, 0.3))
-				draw_string(ThemeDB.fallback_font, Vector2(-6, 30), "%.1f" % it["fuse"], HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.5, 0.4))
+			BombArt.draw(self, p, sc * 1.2, lit, clamp(it["fuse"] / FUSE, 0.0, 1.0) if lit else 1.0, tm, it["rot"])
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 func _hex(c: Vector2, r: float, fill: Color, edge: Color) -> void:

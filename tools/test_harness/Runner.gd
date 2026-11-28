@@ -316,6 +316,55 @@ func fake_server(method: String, path: String, body: String) -> Dictionary:
 func _run() -> void:
 	await wait(0.3)
 	match scen:
+		"howto":
+			seed_save(3, 80, false)
+			get_tree().change_scene_to_file("res://scenes/PolarityDash.tscn")
+			await wait(1.2)
+			await shot("70_howto_dash_full")
+			get_tree().change_scene_to_file("res://scenes/MagnetVortex.tscn")
+			await wait(1.4)
+			await shot("71_howto_vortex_full")
+			# bombalar yakın plan: sönük, yeni yanmış, patlamak üzere
+			await tap(Vector2(240, 600))
+			var g = gm()
+			g.items.clear()
+			var specs = [[Vector2(140, 330), -1.0], [Vector2(240, 330), 2.4], [Vector2(340, 330), 0.5]]
+			for sp in specs:
+				g.items.append({"p": sp[0], "v": Vector2.ZERO, "kind": "bomb", "state": "free", "ang": 0.0, "rad": 0.0, "fuse": sp[1],
+					"rot": 0.3, "spin": 0.0, "sink": 0.0, "from": Vector2(), "life": 99.0})
+			g.mpos = Vector2(240, 620)
+			g.touching = false
+			for it in g.items:
+				it["v"] = Vector2.ZERO
+			await wait(0.15)
+			for it in g.items:
+				it["v"] = Vector2.ZERO
+			await shot("72_bombs")
+			get_tree().change_scene_to_file("res://scenes/MagnetVortex.tscn")
+			await wait(1.0)
+			await tap(Vector2(240, 600))
+			await wait(0.3)
+			await tap_button("II")
+			await wait(0.3)
+			await tap_button("HOW TO PLAY")
+			await wait(0.8)
+			await shot("73_howto_from_pause")
+			Progress.data["howto_seen"] = {"dash": 5, "vortex": 5}
+			get_tree().paused = false
+			get_tree().change_scene_to_file("res://scenes/PolarityDash.tscn")
+			await wait(1.0)
+			await shot("74_intro_compact")
+			await tap_button("HOW TO PLAY")
+			await wait(0.6)
+			await shot("75_howto_overlay_dash")
+			await tap_button("GOT IT")
+			await wait(0.3)
+			print("DBG after got it started=", gm().started)
+			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+			await wait(0.8)
+			await tap_button("ARCADE")
+			await wait(0.5)
+			await shot("76_arcade_panel")
 		"flow":
 			# Telefondaki gerçek yol: menü → ARCADE → PLAY (dokunuş) → oyun → duraklat → MAIN MENU → reklamla oyna → sonuç → MENU
 			seed_save(3, 80, false)

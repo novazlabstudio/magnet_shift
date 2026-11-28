@@ -1913,14 +1913,14 @@ func _arcade_card(overlay: Control, mode: String, desc: String, y: float) -> voi
 	var best = Progress.arcade_best(mode)
 	var b = Label.new()
 	b.text = ("BEST  " + OnlineBoard.fmt_value(mode, best)) if best > 0 else "NO RECORD YET"
-	b.position = Vector2(152, 116)
+	b.position = Vector2(152, 108)
 	b.add_theme_font_override("font", UIFont.title(2))
 	b.add_theme_font_size_override("font_size", 13)
 	b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if best > 0 else Color(0.55, 0.6, 0.75))
 	card.add_child(b)
 	var rank = Button.new()
 	rank.text = "🏆 RANK"
-	rank.position = Vector2(330, 108)
+	rank.position = Vector2(330, 102)
 	rank.size = Vector2(96, 32)
 	rank.focus_mode = Control.FOCUS_NONE
 	rank.flat = true
@@ -1929,6 +1929,18 @@ func _arcade_card(overlay: Control, mode: String, desc: String, y: float) -> voi
 	rank.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 	rank.pressed.connect(func(): OnlineBoard.open(overlay, mode))
 	card.add_child(rank)
+	var how = Button.new()
+	how.text = "❓ HOW TO PLAY"
+	how.position = Vector2(146, 132)
+	how.size = Vector2(150, 26)
+	how.focus_mode = Control.FOCUS_NONE
+	how.flat = true
+	how.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	how.add_theme_font_override("font", UIFont.title(1))
+	how.add_theme_font_size_override("font_size", 11)
+	how.add_theme_color_override("font_color", Color(0.75, 0.82, 1.0))
+	how.pressed.connect(func(): HowTo.overlay(overlay, mode))
+	card.add_child(how)
 	var play_bg = ColorRect.new()
 	play_bg.position = Vector2(16, 160)
 	play_bg.size = Vector2(408, 54)

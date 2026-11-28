@@ -82,12 +82,7 @@ func _ready() -> void:
 	hud.set_main("0 m")
 	hud.set_sub("BEST %d m" % best if best > 0 else "POLARITY DASH")
 	hud.set_right("💰 0")
-	hud.show_intro("⚡ POLARITY DASH", [
-		"TAP to flip your polarity  🔴 ↔ 🔵",
-		"Your color's rail pulls you in",
-		"Pass gates only in THEIR color",
-		"Dodge the sparks · grab the coins",
-	], "TAP TO START")
+	hud.show_intro()
 	AnalyticsManager.design_event("Arcade:Dash:Open")
 
 func _spawn_hero() -> void:
