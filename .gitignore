@@ -19,3 +19,4 @@ android_plugins/novaz_services/src/main/res/values/strings.xml
 
 # Çevrimiçi sıralama anahtarları (server/deploy/deploy.sh keys yazar)
 scripts/OnlineKeys.gd
+scripts/OnlineKeys.gd.uid
