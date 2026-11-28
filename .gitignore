@@ -16,3 +16,6 @@ android_plugins/*/libs/
 android_plugins/*/local.properties
 android_plugins/*/.gradle/
 android_plugins/novaz_services/src/main/res/values/strings.xml
+
+# Çevrimiçi sıralama anahtarları (server/deploy/deploy.sh keys yazar)
+scripts/OnlineKeys.gd
