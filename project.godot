@@ -24,6 +24,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Magnet Shift"
+config/version="1.4.0"
 config/description="A magnetic puzzle-action game"
 run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
