@@ -13,6 +13,7 @@ Bu dosya başka bir bilgisayarda devam edecek Claude oturumu için yazıldı. Ö
   - 🌀 **Magnet Vortex** (`scripts/arcade/MagnetVortex.gd`): 60 sn; mıknatısı sürükle, hurdayı topla, girdaba at (yük çarpanı ×4'e kadar); bombalar yapışınca fitil yanar — bırakıp at; saat +5 sn (en çok +20).
   - Ortak arayüz `ArcadeHUD` (duraklat, sonuç, PLAY AGAIN/RANK/MENU). Yeni sesler `tools/gen_sfx_arcade.py` (flip, coin, boom, crush, gate). 2 yeni ödül: dash500, vortex1000 (Play Games'te karşılığı yok).
 - Test düzeneği senaryoları: board, dash (otopilot), vortex (otopilot), arcade, live (canlı sunucuya uçtan uca; `MS_KEYS=~/magnet_shift/scripts/OnlineKeys.gd`). Canlı deneme oyuncusu silindi; canlı DB boş.
+- 2026-11-29: telefonda ARCADE siyah ekran/çalışmayan butonlar düzeltildi (LevelTransition perdesi yeni sahnede kalkmıyordu); yeni bomba çizimi (`BombArt`), resimli HOW TO PLAY (`HowTo`, `HowToArt`). **AAB hazır: `~/Desktop/MagnetShift_1.4.0_code9.aab`** (imza + 16 KB doğrulandı, izinler 1.3.0 ile aynı, OnlineKeys içinde). Sürüm notları `docs/RELEASE_NOTES_1.4.0.md`.
 - **Mağaza öncesi yapılacaklar:** gizlilik politikası güncellemesi `~/magnet_shift_policy` (yerelde commit'li, push KULLANICI ONAYIYLA), Data safety: Personal info → Name (kullanıcı adı, isteğe bağlı), App activity → Other user-generated content/App interactions (skorlar) — App functionality; mağaza metnine ARCADE + sıralama. Telefonda test.
 
 ## 2026-11-06 — 1.1.0 (code 4) geliştirmeleri (Mac oturumu)
