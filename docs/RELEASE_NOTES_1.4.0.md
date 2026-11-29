@@ -21,4 +21,4 @@ Oyuncu adını seç; düzeltmeler ve iyileştirmeler.
 🌀 Magnet Vortex: drag a giant magnet across the scrapyard, pull in bolts, gears and coins and feed them to the vortex. Bigger loads, bigger multipliers — but let go of the bombs!
 
 🏆 GLOBAL LEADERBOARDS
-Compete in Endless, Daily Challenge, Polarity Dash and Magnet Vortex on daily, weekly, monthly and season leaderboards. Choose your player name; the top 3 of every leaderboard win coins and medals.
+Compete in the main game, Polarity Dash and Magnet Vortex on daily, weekly, monthly and season leaderboards. Every level you clear earns points; your best on each level adds up. Choose your player name in Settings; the top 3 of every leaderboard win coins and medals.
