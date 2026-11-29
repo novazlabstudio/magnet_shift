@@ -49,8 +49,9 @@ func _ready() -> void:
 	right_lbl = _label("", Vector2(380, 14 + top), Vector2(92, 32), 16, Color(1.0, 0.85, 0.3), 1)
 	right_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_music = AudioStreamPlayer.new()
-	_music.stream = load("res://audio/music_%02d.wav" % (5 if mode == "dash" else 12))
-	_music.volume_db = -9.0
+	# Modun kendi müziği (Downloads'tan gelen parçalar; ~2 dk'ya kısaltılıp 96 kbps MP3: ikisi toplam ~2,7 MB)
+	_music.stream = load("res://audio/arcade_%s.mp3" % mode)
+	_music.volume_db = -10.0
 	_music.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(_music)
 	if SoundManager.is_on() and _music.stream:

@@ -56,9 +56,11 @@ const DAILY_REWARDS := [20, 30, 40, 50, 60, 80, 150]
 const STREAK_BONUS := {3: 50, 7: 150, 14: 300, 30: 500}
 const DAILY_CHALLENGE_REWARD := 40
 const CONTINUE_COIN_PRICE := 150
-# ARCADE yan modları (Polarity Dash, Magnet Vortex): Level 1 bitince açılır; her mod günde 2 kez ücretsiz,
-# sonrası her oyun için 1 ödüllü reklam. Gün yerel tarihe göre döner.
+# ARCADE yan modları (Polarity Dash, Magnet Vortex): Level 1 bitince açılır. İki oyun için ORTAK hak:
+# günde 2 ücretsiz oyun (yerel gün), sonra 1 ödüllü reklam = 3 oyun hakkı. Reklamla kazanılan haklar
+# gün dönünce silinmez, kullanılana kadar kalır.
 const ARCADE_FREE_PER_DAY := 2
+const ARCADE_AD_PLAYS := 3
 const ARCADE_MODES := ["dash", "vortex"]
 
 var data: Dictionary = {
@@ -76,7 +78,7 @@ var data: Dictionary = {
 	"notif_asked": false,
 	"stats_purchases": 0,
 	"magnets_seen": [],
-	"arcade_day": "", "arcade_plays": {}, "dash_best": 0, "vortex_best": 0, "arcade_seen": false,
+	"arcade_day": "", "arcade_free_used": 0, "arcade_credits": 0, "dash_best": 0, "vortex_best": 0, "arcade_seen": false,
 }
 
 var _layer: CanvasLayer
@@ -290,23 +292,37 @@ func on_endless_stage(stage: int) -> bool:
 # ── ARCADE (yan modlar) ──────────────────────────────────────────────────────
 func _arcade_roll() -> void:
 	var today = Time.get_date_string_from_system()
-	if str(data["arcade_day"]) != today or typeof(data["arcade_plays"]) != TYPE_DICTIONARY:
+	if str(data["arcade_day"]) != today:
 		data["arcade_day"] = today
-		data["arcade_plays"] = {}
+		data["arcade_free_used"] = 0
 
-func arcade_plays_today(mode: String) -> int:
+func arcade_free_left() -> int:
 	_arcade_roll()
-	return int(data["arcade_plays"].get(mode, 0))
+	return maxi(0, ARCADE_FREE_PER_DAY - int(data["arcade_free_used"]))
 
-func arcade_free_left(mode: String) -> int:
-	return maxi(0, ARCADE_FREE_PER_DAY - arcade_plays_today(mode))
+func arcade_credits() -> int:
+	return maxi(0, int(data["arcade_credits"]))
 
-# Bir oyun hakkı kullanılır (ücretsiz ya da reklamla açılmış)
-func arcade_use(mode: String, via_ad: bool) -> void:
-	_arcade_roll()
-	data["arcade_plays"][mode] = arcade_plays_today(mode) + 1
+# Şu an reklamsız oynanabilecek oyun sayısı (bugünkü ücretsizler + reklamla kazanılmış haklar)
+func arcade_plays_left() -> int:
+	return arcade_free_left() + arcade_credits()
+
+# Bir oyun hakkı harcanır: önce günün ücretsizi, sonra reklam hakları
+func arcade_use(mode: String) -> void:
+	var src = "Free"
+	if arcade_free_left() > 0:
+		data["arcade_free_used"] = int(data["arcade_free_used"]) + 1
+	else:
+		data["arcade_credits"] = maxi(0, arcade_credits() - 1)
+		src = "Credit"
 	_save()
-	AnalyticsManager.design_event("Arcade:%s:Start:%s" % [mode.capitalize(), "Ad" if via_ad else "Free"])
+	AnalyticsManager.design_event("Arcade:%s:Start:%s" % [mode.capitalize(), src])
+
+# İzlenen reklam: +3 oyun hakkı
+func arcade_grant_ad() -> void:
+	data["arcade_credits"] = arcade_credits() + ARCADE_AD_PLAYS
+	_save()
+	AnalyticsManager.design_event("Arcade:AdPlays")
 
 func arcade_best(mode: String) -> int:
 	return int(data.get(mode + "_best", 0))

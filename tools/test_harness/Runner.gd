@@ -93,6 +93,13 @@ func tap_button(text: String) -> bool:
 		print("DBG tap on '", text, "' at ", pos, " NOT pressed; controls there: ", bl)
 	return true
 
+func tap_node(node_name: String) -> void:
+	var n = get_tree().root.find_child(node_name, true, false)
+	if n == null:
+		print("DBG node not found: ", node_name)
+		return
+	await tap(n.get_global_rect().get_center())
+
 func gm() -> Node:
 	return get_tree().current_scene
 
@@ -362,17 +369,13 @@ func _run() -> void:
 			print("DBG after got it started=", gm().started)
 			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 			await wait(0.8)
-			await tap_button("ARCADE")
-			await wait(0.5)
-			await shot("76_arcade_panel")
+			await shot("76_menu")
 		"flow":
 			# Telefondaki gerçek yol: menü → ARCADE → PLAY (dokunuş) → oyun → duraklat → MAIN MENU → reklamla oyna → sonuç → MENU
 			seed_save(3, 80, false)
 			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 			await wait(1.0)
-			await tap_button("ARCADE")
-			await wait(0.6)
-			await tap_button("PLAY  ·  2 FREE")
+			await tap_node("Arcade_dash")
 			await wait(1.4)
 			print("DBG flow scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " trans=", LevelTransition.is_transitioning)
 			await shot("60_flow_dash_loaded")
@@ -386,22 +389,23 @@ func _run() -> void:
 			await wait(1.4)
 			print("DBG flow scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " paused=", get_tree().paused)
 			await shot("63_flow_back_menu")
-			Progress.arcade_use("vortex", false)
-			Progress.arcade_use("vortex", false)
-			await tap_button("ARCADE")
-			await wait(0.6)
-			await tap_button("WATCH AD")
+			Progress.data["arcade_free_used"] = 2
+			Progress.data["arcade_credits"] = 0
+			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+			await wait(0.8)
+			await shot("63b_menu_needs_ad")
+			await tap_node("Arcade_vortex")
 			await wait(1.6)
-			print("DBG flow scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " vortex plays=", Progress.arcade_plays_today("vortex"))
+			print("DBG flow scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " credits=", Progress.arcade_credits())
 			await shot("64_flow_vortex_after_ad")
 			await tap(Vector2(240, 500))
 			await wait(0.5)
 			gm().time_left = 0.3
 			await wait(1.8)
 			await shot("65_flow_vortex_result")
-			await tap_button("WATCH AD & PLAY")
+			await tap_button("PLAY AGAIN")
 			await wait(1.6)
-			print("DBG flow again scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " vortex plays=", Progress.arcade_plays_today("vortex"))
+			print("DBG flow again scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " credits=", Progress.arcade_credits())
 			await tap(Vector2(240, 500))
 			await wait(0.3)
 			gm().time_left = 0.2
@@ -411,10 +415,9 @@ func _run() -> void:
 			print("DBG flow end scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a)
 			await shot("66_flow_end_menu")
 			# Dash: öl → sonuç → PLAY AGAIN (dash hakkı 1 kaldı) → öl → MENU
-			await tap_button("ARCADE")
-			await wait(0.6)
-			await tap_button("PLAY  ·  1 FREE")
+			await tap_node("Arcade_dash")
 			await wait(1.4)
+			print("DBG flow credits after 3rd=", Progress.arcade_credits())
 			await tap(Vector2(240, 700))
 			await wait(0.5)
 			gm()._die()
@@ -463,28 +466,23 @@ func _run() -> void:
 			await wait(2.5)
 			await shot("50_live_board")
 		"arcade":
-			seed_save(2, 80, false)
+			seed_save(3, 80, false)
 			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 			await wait(0.8)
-			await shot("40_menu_arcade_new")
-			var ui = gm().get_node("UI")
-			gm()._show_arcade(ui)
-			await wait(0.8)
-			await shot("41_arcade_panel")
-			# iki ücretsiz hakkı harca: üçüncüsü reklam ister
-			Progress.arcade_use("dash", false)
-			Progress.arcade_use("dash", false)
-			for c in ui.get_children():
-				if c is ColorRect and c.color.a > 0.9:
-					c.queue_free()
-			await wait(0.2)
-			gm()._show_arcade(ui)
-			await wait(0.6)
-			await shot("42_arcade_ad_needed")
-			var w0 = Progress.wallet()
-			ArcadeKit.start("dash")
-			await wait(1.5)
-			print("DBG arcade plays dash=", Progress.arcade_plays_today("dash"), " scene=", get_tree().current_scene.name, " wallet+", Progress.wallet() - w0)
+			await shot("40_menu_arcade_buttons")
+			# hak kuralı: 2 ücretsiz → reklam = +3 → 3 oyun → reklam ...
+			var log = []
+			for i in 9:
+				var before = [Progress.arcade_free_left(), Progress.arcade_credits()]
+				var ads0 = AdManager.shown
+				ArcadeKit.start("dash" if i % 2 == 0 else "vortex")
+				await wait(1.2)
+				log.append("%d:%s ad=%d -> free=%d cr=%d" % [i + 1, str(before), AdManager.shown - ads0, Progress.arcade_free_left(), Progress.arcade_credits()])
+			for l in log:
+				print("DBG ", l)
+			# gün dönünce: ücretsizler yenilenir, reklam hakları kalır
+			Progress.data["arcade_day"] = "2000-01-01"
+			print("DBG new day free=", Progress.arcade_free_left(), " credits=", Progress.arcade_credits())
 		"vortex":
 			seed_save(12, 100, false)
 			Progress.data["vortex_best"] = 900

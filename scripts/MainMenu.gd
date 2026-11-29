@@ -2,6 +2,8 @@ extends Node2D
 
 const ScreenUtil = preload("res://scripts/ScreenUtil.gd")
 const Leaderboard = preload("res://scripts/Leaderboard.gd")
+# Bu yükseklikten kısa ekranlarda (16:9) menü sıkıştırılır; uzunlarda içerik bu yüksekliğe göre ortalanır
+const MENU_TALL_H := 900.0
 
 var time: float = 0.0
 var play_btn: Button
@@ -162,10 +164,11 @@ func _build():
 
 	# ── Günlük seri rozeti (oyuncuyu her gün geri çağırır) ──
 	var streak = Progress.streak_info()
+	var compact_top = ScreenUtil.viewport_height(self) < MENU_TALL_H
 	if streak["count"] >= 1:
 		var st_lbl = Label.new()
 		st_lbl.text = "🔥 %d-DAY STREAK" % streak["count"] + ("" if streak["today"] else "  ·  PLAY TODAY!")
-		st_lbl.position = Vector2(0, 362)
+		st_lbl.position = Vector2(0, 356 if compact_top else 362)
 		st_lbl.size = Vector2(480, 22)
 		st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		st_lbl.add_theme_font_override("font", UIFont.title(2))
@@ -175,7 +178,7 @@ func _build():
 
 	var hero_title = Label.new()
 	hero_title.text = "SELECT HERO"
-	hero_title.position = Vector2(0, 390)
+	hero_title.position = Vector2(0, 382 if compact_top else 390)
 	hero_title.size = Vector2(480, 20)
 	hero_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hero_title.add_theme_font_override("font", UIFont.title(3))
@@ -183,7 +186,8 @@ func _build():
 	hero_title.add_theme_color_override("font_color", Color(0.68, 0.72, 0.98, 0.95))
 	ui.add_child(hero_title)
 
-	# ── Hero kartlar ──
+	# ── Hero kartlar ── (kısa ekranda biraz kısalır: altta ARCADE butonlarına yer açılsın)
+	var compact = ScreenUtil.viewport_height(self) < MENU_TALL_H
 	var hero_names = ["CYBORG", "PINK", "SHADOW", "MECH", "BLAZE", "POLARIS", "FERRO"]
 	var hero_colors = [Color(0.0, 0.83, 1.0), Color(1.0, 0.4, 0.7), Color(0.6, 0.1, 0.9), Color(0.5, 1.0, 0.1), Color(1.0, 0.45, 0.05), Color(0.72, 0.42, 1.0), Color(1.0, 0.78, 0.2)]
 	# BLAZE, POLARIS ve FERRO level ile değil, 3'er ödüllü reklamla açılır
@@ -192,9 +196,9 @@ func _build():
 		not HeroManager.is_ad_hero_unlocked(HeroManager.FERRO_ID)]
 	var hero_count = hero_names.size()
 	# İki sıra: üstte 4 kahraman, altta reklamla açılan 3 kahraman ortalı
-	var hero_y = 414.0
+	var hero_y = 404.0 if compact else 414.0
 	var card_w = 104.0
-	var card_h = 106.0
+	var card_h = 94.0 if compact else 106.0
 	var gap = 8.0
 	var row_gap = 8.0
 	var per_row = [4, 3]
@@ -240,7 +244,7 @@ func _build():
 			hvis.preview_hero = i
 		else:
 			hvis.set_script(_get_hero_preview_script(i))
-		hvis.position = Vector2(cx + card_w / 2, cy + 50)
+		hvis.position = Vector2(cx + card_w / 2, cy + card_h * 0.47)
 		if is_locked:
 			# reklamla açılanlar "vitrinde": kilitliyken de seçilebilir görünsün
 			hvis.modulate = Color(0.6, 0.6, 0.65, 0.85) if HeroManager.is_ad_hero(i) else Color(0.3, 0.3, 0.3, 0.5)
@@ -250,12 +254,12 @@ func _build():
 			# Kilit ikonu
 			var lock_lbl = Label.new()
 			lock_lbl.text = "🔒"
-			lock_lbl.position = Vector2(cx + card_w/2 - 16, cy + 24)
+			lock_lbl.position = Vector2(cx + card_w/2 - 16, cy + (card_h * 0.1 if compact else card_h * 0.22))
 			lock_lbl.add_theme_font_size_override("font_size", 28)
 			ui.add_child(lock_lbl)
 			var unlock_lbl = Label.new()
 			unlock_lbl.size = Vector2(card_w, 20)
-			unlock_lbl.position = Vector2(cx, cy + 60)
+			unlock_lbl.position = Vector2(cx, cy + card_h - 46)
 			unlock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			unlock_lbl.add_theme_font_size_override("font_size", 11)
 			if HeroManager.is_ad_hero(i):
@@ -392,7 +396,7 @@ func _build():
 		var new_btn = Button.new()
 		new_btn.text = "↺  NEW GAME"
 		new_btn.size = Vector2(200, 40)
-		new_btn.position = Vector2(140, play_y + 130)
+		new_btn.position = Vector2(140, play_y + (192 if compact else 206))
 		new_btn.flat = true
 		new_btn.focus_mode = Control.FOCUS_NONE
 		new_btn.add_theme_font_override("font", UIFont.title(2))
@@ -402,10 +406,15 @@ func _build():
 		new_btn.pressed.connect(_on_play)
 		ui.add_child(new_btn)
 
-	_build_mode_buttons(ui, play_y + 82, max_lvl)
+	# İki ARCADE oyunu tek dokunuşla: CONTINUE'nun altında, aynı yükseklikte yan yana
+	var arc_h = 62.0 if compact else 72.0
+	_arcade_button(ui, "dash", Vector2(90, play_y + 80), Vector2(146, arc_h))
+	_arcade_button(ui, "vortex", Vector2(244, play_y + 80), Vector2(146, arc_h))
+	_build_mode_buttons(ui, play_y + 80 + arc_h + 8, max_lvl)
 
 	# ── Uzun ekran: içerik ortalanır, üst butonlar en üstte (çentik payıyla) kalır ──
-	ScreenUtil.shift_children(ui, ScreenUtil.center_offset(self), top_bar)
+	var vh_now = ScreenUtil.viewport_height(self)
+	ScreenUtil.shift_children(ui, 0.0 if compact else max(0.0, (vh_now - MENU_TALL_H) / 2.0), top_bar)
 	var safe_top = ScreenUtil.safe_top(self)
 	for n in top_bar:
 		n.position.y += safe_top
@@ -1802,10 +1811,9 @@ func _mode_button(ui: CanvasLayer, pos: Vector2, w: float, accent: Color, text: 
 		ui.add_child(s)
 
 func _build_mode_buttons(ui: CanvasLayer, y: float, max_lvl: int) -> void:
-	# Üç mod yan yana: ENDLESS · DAILY (Level 5) · ARCADE (Level 1 bitince)
 	var unlocked = max_lvl >= 5
 	var best = int(Progress.data["endless_best"])
-	_mode_button(ui, Vector2(38, y), 130, Color(0.75, 0.5, 1.0), "♾️ ENDLESS",
+	_mode_button(ui, Vector2(90, y), 146, Color(0.75, 0.5, 1.0), "♾️ ENDLESS",
 		("BEST: STAGE %d" % best if best > 0 else "NEW MAGNETS!") if unlocked else "REACH LVL 5", not unlocked,
 		func():
 			if unlocked:
@@ -1814,28 +1822,85 @@ func _build_mode_buttons(ui: CanvasLayer, y: float, max_lvl: int) -> void:
 				_menu_toast("Reach Level 5 to unlock Endless"))
 	var dc = Progress.daily_challenge_state()
 	var dsub = "TODAY: " + Progress.format_time(dc["best_ms"]) if dc["best_ms"] > 0 else "+%d 💰 TODAY" % Progress.DAILY_CHALLENGE_REWARD
-	_mode_button(ui, Vector2(175, y), 130, Color(1.0, 0.7, 0.25), "📅 DAILY",
+	_mode_button(ui, Vector2(244, y), 146, Color(1.0, 0.7, 0.25), "📅 DAILY",
 		dsub if unlocked else "REACH LVL 5", not unlocked,
 		func():
 			if unlocked:
 				RunMode.start_daily()
 			else:
 				_menu_toast("Reach Level 5 to unlock the Daily Challenge"))
-	var arc_ok = ArcadeKit.unlocked()
-	var free_left = 0
-	for m in Progress.ARCADE_MODES:
-		free_left += Progress.arcade_free_left(m)
-	var asub = ("%d FREE PLAYS" % free_left if free_left > 0 else "🎬 PLAY MORE") if arc_ok else "CLEAR LVL 1"
-	_mode_button(ui, Vector2(312, y), 130, Color(0.35, 1.0, 0.7), "🎮 ARCADE", asub, not arc_ok,
-		func():
-			if arc_ok:
-				_show_arcade(ui)
-			else:
-				_menu_toast("Clear Level 1 to unlock the Arcade"))
-	if arc_ok and not bool(Progress.data.get("arcade_seen", false)):
+
+# ── ARCADE: ana sayfada iki büyük buton (tek dokunuşla oyuna) ───────────────
+# Hak: iki oyun ortak, günde 2 ücretsiz; sonra 1 reklam = 3 oyun (ArcadeKit / Progress.arcade_*).
+func _arcade_button(ui: CanvasLayer, mode: String, pos: Vector2, sz: Vector2) -> void:
+	var col: Color = ArcadeKit.COLORS[mode]
+	var ok = ArcadeKit.unlocked()
+	var bg = ColorRect.new()
+	bg.position = pos
+	bg.size = sz
+	bg.color = Color(col.r * 0.14, col.g * 0.12, col.b * 0.2, 1.0) if ok else Color(0.06, 0.06, 0.09, 1.0)
+	ui.add_child(bg)
+	var line = ColorRect.new()
+	line.position = pos + Vector2(0, sz.y - 3)
+	line.size = Vector2(sz.x, 3)
+	line.color = Color(col.r, col.g, col.b, 1.0 if ok else 0.3)
+	ui.add_child(line)
+	var side = ColorRect.new()
+	side.position = pos
+	side.size = Vector2(3, sz.y)
+	side.color = Color(col.r, col.g, col.b, 0.9 if ok else 0.25)
+	ui.add_child(side)
+	# canlı küçük önizleme (solda)
+	var pv = Node2D.new()
+	pv.set_script(load("res://scripts/arcade/ArcadePreview.gd"))
+	pv.mode = mode
+	var ps = (sz.y - 18.0) / 120.0
+	pv.scale = Vector2(ps, ps)
+	pv.position = pos + Vector2(8 + 60 * ps, sz.y * 0.5)
+	if not ok:
+		pv.modulate = Color(0.5, 0.5, 0.55, 0.6)
+	ui.add_child(pv)
+	var tx = pos.x + 10 + 120 * ps
+	var tw = pos.x + sz.x - tx - 4
+	var words = ArcadeKit.TITLES[mode].split(" ")
+	var t1 = Label.new()
+	t1.text = words[0]
+	t1.position = Vector2(tx, pos.y + sz.y * 0.5 - 27)
+	t1.size = Vector2(tw, 18)
+	t1.add_theme_font_override("font", UIFont.title(1))
+	t1.add_theme_font_size_override("font_size", 12)
+	t1.add_theme_color_override("font_color", Color(col.r, col.g, col.b, 0.85) if ok else Color(0.45, 0.45, 0.55))
+	t1.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(t1)
+	var t2 = Label.new()
+	t2.text = words[1]
+	t2.position = Vector2(tx, pos.y + sz.y * 0.5 - 13)
+	t2.size = Vector2(tw, 22)
+	t2.add_theme_font_override("font", UIFont.title(0))
+	t2.add_theme_font_size_override("font_size", 15)
+	t2.clip_text = true
+	t2.add_theme_color_override("font_color", col.lightened(0.3) if ok else Color(0.5, 0.5, 0.6))
+	t2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(t2)
+	var sub = Label.new()
+	sub.position = Vector2(tx, pos.y + sz.y * 0.5 + 10)
+	sub.size = Vector2(tw, 14)
+	sub.add_theme_font_override("font", UIFont.title(1))
+	sub.add_theme_font_size_override("font_size", 9)
+	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not ok:
+		sub.text = "CLEAR LVL 1"
+		sub.add_theme_color_override("font_color", Color(0.45, 0.45, 0.55))
+	else:
+		var free = Progress.arcade_free_left()
+		var cr = Progress.arcade_credits()
+		sub.text = ("▶ %d FREE" % free) if free > 0 else (("▶ %d LEFT" % cr) if cr > 0 else "🎬 +%d PLAYS" % Progress.ARCADE_AD_PLAYS)
+		sub.add_theme_color_override("font_color", Color(0.85, 0.95, 0.75) if free + cr > 0 else Color(1.0, 0.85, 0.4))
+	ui.add_child(sub)
+	if ok and not bool(Progress.data.get("arcade_seen", false)):
 		var badge = Label.new()
 		badge.text = "NEW"
-		badge.position = Vector2(406, y - 9)
+		badge.position = pos + Vector2(sz.x - 34, -8)
 		badge.add_theme_font_override("font", UIFont.title(1))
 		badge.add_theme_font_size_override("font_size", 10)
 		badge.add_theme_color_override("font_color", Color(0.05, 0.05, 0.1))
@@ -1847,135 +1912,28 @@ func _build_mode_buttons(ui: CanvasLayer, y: float, max_lvl: int) -> void:
 		badge.add_theme_stylebox_override("normal", sb)
 		badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ui.add_child(badge)
-
-# ── ARCADE: iki yan mod ─────────────────────────────────────────────────────
-func _show_arcade(ui: CanvasLayer) -> void:
-	if not bool(Progress.data.get("arcade_seen", false)):
-		Progress.data["arcade_seen"] = true
-		Progress._save()
-	AnalyticsManager.design_event("Arcade:Open")
-	var p = _overlay_panel(ui, "🎮 ARCADE", Color(0.35, 1.0, 0.7))
-	var overlay: Control = p["overlay"]
-	var top: float = p["top"]
-	var sub = Label.new()
-	sub.text = "Two quick magnet games · %d free plays each per day" % Progress.ARCADE_FREE_PER_DAY
-	sub.position = Vector2(0, 58 + top)
-	sub.size = Vector2(480, 20)
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.add_theme_font_override("font", UIFont.title(1))
-	sub.add_theme_font_size_override("font_size", 11)
-	sub.add_theme_color_override("font_color", Color(0.7, 0.8, 0.95))
-	overlay.add_child(sub)
-	var descs = {
-		"dash": "Tap to flip between the red and blue rails. Pass gates in their color, dodge the sparks!",
-		"vortex": "Drag a giant magnet, pull in scrap and feed the vortex. Let go of bombs before they blow!",
-	}
-	var y = 88.0 + top
-	for mode in Progress.ARCADE_MODES:
-		_arcade_card(overlay, mode, descs[mode], y)
-		y += 262.0
-
-func _arcade_card(overlay: Control, mode: String, desc: String, y: float) -> void:
-	var col: Color = ArcadeKit.COLORS[mode]
-	var card = Panel.new()
-	card.position = Vector2(20, y)
-	card.size = Vector2(440, 248)
-	var sb = StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.05, 0.1, 0.98)
-	sb.border_color = Color(col.r, col.g, col.b, 0.8)
-	sb.set_border_width_all(2)
-	sb.border_width_left = 5
-	sb.set_corner_radius_all(16)
-	card.add_theme_stylebox_override("panel", sb)
-	overlay.add_child(card)
-	var prev = Node2D.new()
-	prev.set_script(load("res://scripts/arcade/ArcadePreview.gd"))
-	prev.mode = mode
-	prev.position = Vector2(80, 82)
-	card.add_child(prev)
-	var t = Label.new()
-	t.text = "%s %s" % [ArcadeKit.ICONS[mode], ArcadeKit.TITLES[mode]]
-	t.position = Vector2(152, 16)
-	t.add_theme_font_override("font", UIFont.title(2))
-	t.add_theme_font_size_override("font_size", 17)
-	t.add_theme_color_override("font_color", col.lightened(0.3))
-	card.add_child(t)
-	var d = Label.new()
-	d.text = desc
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size = Vector2(272, 0)
-	d.position = Vector2(152, 44)
-	d.size = Vector2(272, 60)
-	d.add_theme_font_override("font", UIFont.title(0))
-	d.add_theme_font_size_override("font_size", 11)
-	d.add_theme_color_override("font_color", Color(0.78, 0.82, 0.95))
-	card.add_child(d)
-	var best = Progress.arcade_best(mode)
-	var b = Label.new()
-	b.text = ("BEST  " + OnlineBoard.fmt_value(mode, best)) if best > 0 else "NO RECORD YET"
-	b.position = Vector2(152, 108)
-	b.add_theme_font_override("font", UIFont.title(2))
-	b.add_theme_font_size_override("font_size", 13)
-	b.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3) if best > 0 else Color(0.55, 0.6, 0.75))
-	card.add_child(b)
-	var rank = Button.new()
-	rank.text = "🏆 RANK"
-	rank.position = Vector2(330, 102)
-	rank.size = Vector2(96, 32)
-	rank.focus_mode = Control.FOCUS_NONE
-	rank.flat = true
-	rank.add_theme_font_override("font", UIFont.title(1))
-	rank.add_theme_font_size_override("font_size", 11)
-	rank.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	rank.pressed.connect(func(): OnlineBoard.open(overlay, mode))
-	card.add_child(rank)
-	var how = Button.new()
-	how.text = "❓ HOW TO PLAY"
-	how.position = Vector2(146, 132)
-	how.size = Vector2(150, 26)
-	how.focus_mode = Control.FOCUS_NONE
-	how.flat = true
-	how.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	how.add_theme_font_override("font", UIFont.title(1))
-	how.add_theme_font_size_override("font_size", 11)
-	how.add_theme_color_override("font_color", Color(0.75, 0.82, 1.0))
-	how.pressed.connect(func(): HowTo.overlay(overlay, mode))
-	card.add_child(how)
-	var play_bg = ColorRect.new()
-	play_bg.position = Vector2(16, 160)
-	play_bg.size = Vector2(408, 54)
-	play_bg.color = Color(col.r * 0.25, col.g * 0.25, col.b * 0.3, 1.0)
-	card.add_child(play_bg)
-	var line = ColorRect.new()
-	line.position = Vector2(16, 212)
-	line.size = Vector2(408, 2)
-	line.color = col
-	card.add_child(line)
-	var play = Button.new()
-	play.text = ArcadeKit.play_label(mode)
-	play.position = Vector2(16, 160)
-	play.size = Vector2(408, 54)
-	play.flat = true
-	play.focus_mode = Control.FOCUS_NONE
-	play.add_theme_font_override("font", UIFont.title(2))
-	play.add_theme_font_size_override("font_size", 17)
-	play.add_theme_color_override("font_color", col.lightened(0.35))
-	play.pressed.connect(func():
-		play.disabled = true
-		ArcadeKit.start(mode, func(ok: bool):
-			if not ok and is_instance_valid(play):
-				play.disabled = false
-				play.text = "Ad not ready · try again"))
-	card.add_child(play)
-	var left = Label.new()
-	left.text = ArcadeKit.sub_label(mode)
-	left.position = Vector2(0, 220)
-	left.size = Vector2(440, 18)
-	left.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	left.add_theme_font_override("font", UIFont.title(1))
-	left.add_theme_font_size_override("font_size", 10)
-	left.add_theme_color_override("font_color", Color(0.6, 0.65, 0.85))
-	card.add_child(left)
+	var btn = Button.new()
+	btn.name = "Arcade_" + mode
+	btn.position = pos
+	btn.size = sz
+	btn.flat = true
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.pressed.connect(func():
+		if not ok:
+			_menu_toast("Clear Level 1 to unlock the Arcade")
+			return
+		if not bool(Progress.data.get("arcade_seen", false)):
+			Progress.data["arcade_seen"] = true
+			Progress._save()
+		btn.disabled = true
+		var had_plays = Progress.arcade_plays_left() > 0
+		if not had_plays:
+			sub.text = "⏳ LOADING AD…"
+		ArcadeKit.start(mode, func(started: bool):
+			if not started and is_instance_valid(btn):
+				btn.disabled = false
+				sub.text = "Ad not ready · retry"))
+	ui.add_child(btn)
 
 # ── Ortak tam ekran panel ────────────────────────────────────────────────────
 func _overlay_panel(ui: CanvasLayer, title_text: String, accent: Color) -> Dictionary:

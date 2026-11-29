@@ -1,9 +1,9 @@
 class_name ArcadeKit
 extends RefCounted
 
-# ARCADE yan modlarının ortak kapısı: oyun hakkı (günde 2 ücretsiz, sonrası ödüllü reklam) ve sahne açma.
-#   ArcadeKit.start("dash")   → hak varsa harcar ve sahneyi açar; yoksa reklam gösterir, izlenirse açar.
-# Hak sayımı Progress.arcade_* (her mod ayrı, yerel güne göre).
+# ARCADE yan modlarının ortak kapısı: oyun hakkı ve sahne açma.
+#   ArcadeKit.start("dash")   → hak varsa harcar ve sahneyi açar; yoksa reklam gösterir (+3 hak), izlenirse açar.
+# Hak sayımı Progress.arcade_* (iki oyun ORTAK: günde 2 ücretsiz + reklam başına 3).
 
 const SCENES := {"dash": "res://scenes/PolarityDash.tscn", "vortex": "res://scenes/MagnetVortex.tscn"}
 const TITLES := {"dash": "POLARITY DASH", "vortex": "MAGNET VORTEX"}
@@ -21,31 +21,39 @@ static func unlocked() -> bool:
 	f.close()
 	return v >= 2
 
-static func play_label(mode: String) -> String:
-	var left = Progress.arcade_free_left(mode)
-	if left > 0:
-		return "▶ PLAY  ·  %d FREE" % left
-	return "🎬 WATCH AD & PLAY"
+static func play_label(_mode: String = "") -> String:
+	var free = Progress.arcade_free_left()
+	if free > 0:
+		return "▶ PLAY  ·  %d FREE" % free
+	var c = Progress.arcade_credits()
+	if c > 0:
+		return "▶ PLAY  ·  %d LEFT" % c
+	return "🎬 WATCH AD  ·  +%d PLAYS" % Progress.ARCADE_AD_PLAYS
 
-static func sub_label(mode: String) -> String:
-	var left = Progress.arcade_free_left(mode)
-	if left > 0:
-		return "%d of %d free plays left today" % [left, Progress.ARCADE_FREE_PER_DAY]
-	return "Free plays used up · new ones tomorrow"
+static func sub_label(_mode: String = "") -> String:
+	var free = Progress.arcade_free_left()
+	if free > 0:
+		return "%d free play%s left today · shared by both games" % [free, "" if free == 1 else "s"]
+	var c = Progress.arcade_credits()
+	if c > 0:
+		return "%d play%s left · then 1 ad = %d more" % [c, "" if c == 1 else "s", Progress.ARCADE_AD_PLAYS]
+	return "Watch 1 ad to get %d plays · free plays return tomorrow" % Progress.ARCADE_AD_PLAYS
 
+# Hak varsa harcar ve sahneyi açar; yoksa reklam gösterir: izlenirse +3 hak, biri hemen kullanılır.
 # done(started: bool) isteğe bağlı: reklam hazır değilse ya da izlenmezse false
 static func start(mode: String, done: Callable = Callable()) -> void:
 	if not SCENES.has(mode):
 		return
-	if Progress.arcade_free_left(mode) > 0:
-		Progress.arcade_use(mode, false)
+	if Progress.arcade_plays_left() > 0:
+		Progress.arcade_use(mode)
 		_go(mode)
 		if done.is_valid():
 			done.call(true)
 		return
 	AdManager.show_rewarded_ad(func(earned: bool):
 		if earned:
-			Progress.arcade_use(mode, true)
+			Progress.arcade_grant_ad()
+			Progress.arcade_use(mode)
 			_go(mode)
 		if done.is_valid():
 			done.call(earned))
