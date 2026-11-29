@@ -109,6 +109,9 @@ func (a *App) cleanup(ctx context.Context) error {
 		if _, err := a.db.Exec(ctx, `DELETE FROM board_entries WHERE period=$1 AND pkey < $2`, per, periodKey(per, t)); err != nil {
 			return err
 		}
+		if _, err := a.db.Exec(ctx, `DELETE FROM level_best WHERE period=$1 AND pkey < $2`, per, periodKey(per, t)); err != nil {
+			return err
+		}
 	}
 	_, err := a.db.Exec(ctx, `DELETE FROM scores WHERE created_at < $1`, now.AddDate(0, 0, -120))
 	return err

@@ -49,6 +49,8 @@ var _t_start_ms: int = -1
 var _paused_ms: int = 0
 var _pause_at: int = 0
 var _elapsed_ms: int = 0
+var _level_ready_ms: int = 0   # level sahnesinin açıldığı an (sıralamaya gönderilen süre)
+var _level_points: int = 0      # bu bitişin sıralama puanı (sonuç ekranında gösterilir)
 var _new_best_time: bool = false
 var _fail_count: int = 0
 var _bonus_done: bool = false
@@ -122,6 +124,7 @@ func _ready():
 			_reset_run()
 		total_score = _load_total_score()
 		lives = _load_lives()
+	_level_ready_ms = Time.get_ticks_msec()
 	_build_level()
 	_setup_ui()
 	LevelTransition.fade_in()
@@ -1642,6 +1645,10 @@ func _on_level_complete():
 		_save_max_level(min(level_number + 1, 50))
 	var stars = _calculate_stars()
 	_save_stars(level_number, stars)
+	# Çevrimiçi CAMPAIGN sıralaması: level puanı = 100 + 10×coin + 3 yıldızda 50; sunucu dönem içinde
+	# her level'in en iyisini toplar (server/config.go)
+	_level_points = Progress.campaign_points(coins_collected, stars)
+	Online.submit("campaign", _level_points, (Time.get_ticks_msec() - _level_ready_ms) / 1000.0, level_number)
 	# Ödüller / günlük seri; sonuç ekranı otururken (iyi bir anda) değerlendirme isteği
 	Progress.on_level_complete(level_number, stars, _load_all_stars(), total_score)
 	get_tree().create_timer(1.8).timeout.connect(func(): Progress.maybe_request_review(level_number, stars))
@@ -1684,6 +1691,8 @@ func _show_result(success: bool, is_new_record: bool = false, stars: int = 0):
 			sub_lbl.text = "💰 %d / %d coins" % [coins_collected, total_coins]
 			if _elapsed_ms > 0:
 				sub_lbl.text += "   ⏱ " + Progress.format_time(_elapsed_ms)
+			if _level_points > 0:
+				sub_lbl.text += "   🏆 +%d PTS" % _level_points
 		else:
 			if player and player.death_cause == "guard" and level_number >= GuardVisual.FIRST_GUARD_LEVEL:
 				sub_lbl.text = "%s got you! (%d ❤️)" % [GuardVisual.TIERS[GuardVisual.tier_for_level(level_number)]["name"], lives]
@@ -1785,7 +1794,6 @@ func _on_mode_complete() -> void:
 		var best_before = int(Progress.data["endless_best"])
 		Progress.on_endless_stage(cleared)
 		Progress._mark_day()
-		Online.submit("endless", cleared, RunMode.run_seconds())
 		AnalyticsManager.design_event("Endless:Clear:Stage%02d" % min(cleared, 99))
 		_present_panel(true, "STAGE %d CLEAR" % cleared,
 			"💰 %d coins this run   ⏱ %s" % [total_score, Progress.format_time(_elapsed_ms)],
@@ -1803,7 +1811,7 @@ func _on_mode_complete() -> void:
 		_present_panel(true, "DAILY CLEAR",
 			"⏱ %s%s" % [Progress.format_time(_elapsed_ms), "   ⚡ NEW BEST" if res["new_best"] else ""],
 			total, {"retry": ["🔁 FASTER", _on_retry],
-				"next": ["🏆 RANK", func(): _open_board("daily")]})
+				"next": null})
 
 func _on_mode_death() -> void:
 	var fail_text = "ZAPPED" if player and player.death_cause == "laser" else "CAUGHT"
@@ -1836,14 +1844,8 @@ func _on_mode_death() -> void:
 					RunMode.hearts = 1
 					AnalyticsManager.design_event("Endless:Continue")
 					LevelTransition.flash_and_load(RunMode.ENDLESS_SCENE))]
-	slots["next"] = ["🏆 RANK", func(): _open_board("endless")]
 	_present_panel(false, "ENDLESS OVER", "Cleared %d stages   💰 %d" % [cleared, total_score],
 		"♾️ Best: stage %d" % best + ("  ·  NEW RECORD!" if cleared >= best and cleared > 0 else ""), slots)
-
-func _open_board(b: String) -> void:
-	var ui = get_node_or_null("UILayer")
-	if ui:
-		OnlineBoard.open(ui, b)
 
 # Sonuç panelini mod için doldurur. slots: "retry" / "next" / "restart" → [yazı, Callable] ya da yok (gizli)
 func _present_panel(success: bool, status: String, sub: String, total: String, slots: Dictionary) -> void:

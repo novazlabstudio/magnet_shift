@@ -102,23 +102,8 @@ func _build():
 	top_bar.append_array(_top_button(ui, Vector2(104, 14), 84.0, "trophy", Color(1.0, 0.5, 0.85), "AWARDS", func(): _show_awards(ui)))
 	top_bar.append_array(_top_button(ui, Vector2(194, 14), 84.0, "shop", Color(0.35, 0.9, 1.0), "SHOP", func(): _show_shop(ui)))
 	top_bar.append_array(_top_button(ui, Vector2(374, 14), 84.0, "portal", Color(0.3, 1.0, 0.5), "LEVELS", func(): _show_level_select(ui)))
-	# Ses: diğer üst butonlarla aynı boyut ve çerçeve (simge + SOUND/MUTED yazısı görselin içinde)
-	var sound_vis = Node2D.new()
-	sound_vis.set_script(load("res://scripts/SoundButtonVisual.gd"))
-	sound_vis.name = "SoundVis"
-	sound_vis.style = "menu"
-	sound_vis.position = Vector2(284, 14)
-	sound_vis.setup(SoundManager.is_on())
-	ui.add_child(sound_vis)
-	sound_btn = Button.new()
-	sound_btn.name = "SoundBtn"
-	sound_btn.size = Vector2(84, 56)
-	sound_btn.position = Vector2(284, 14)
-	sound_btn.flat = true
-	sound_btn.focus_mode = Control.FOCUS_NONE
-	sound_btn.pressed.connect(_on_sound_toggle)
-	ui.add_child(sound_btn)
-	top_bar.append_array([sound_vis, sound_btn])
+	# Ayarlar (1.4): ses aç/kapa, oyuncu adı, gizlilik politikası. Eskiden burada doğrudan ses butonu vardı.
+	top_bar.append_array(_top_button(ui, Vector2(284, 14), 84.0, "gear", Color(0.75, 0.8, 1.0), "SETTINGS", func(): _show_settings(ui)))
 	# Cüzdan (sağ) ve günlük ödül (sol) hapları üst çubuğun altında
 	top_bar.append_array(_build_wallet_pill(ui))
 	top_bar.append_array(_build_gift_pill(ui))
@@ -1044,6 +1029,126 @@ func _show_awards(ui: CanvasLayer):
 	overlay.add_child(close_btn)
 	_add_play_games_button(overlay, vh, "🎮 PLAY GAMES", func(): PlayGames.show_achievements())
 
+# ── Ayarlar ─────────────────────────────────────────────────────────────────
+const POLICY_URL := "https://novazlabstudio.github.io/magnet_shift_policy/"
+
+func _show_settings(ui: CanvasLayer) -> void:
+	AnalyticsManager.design_event("Settings:Open")
+	var p = _overlay_panel(ui, "⚙ SETTINGS", Color(0.75, 0.8, 1.0))
+	var overlay: Control = p["overlay"]
+	var top: float = p["top"]
+	var y = 84.0 + top
+	# Ses
+	y = _settings_section(overlay, "SOUND", y)
+	var snd = _settings_button(overlay, Vector2(40, y), Color(0.3, 0.9, 1.0), "", Callable())
+	var snd_text = func(): snd.text = ("🔊  SOUND: ON" if SoundManager.is_on() else "🔇  SOUND: OFF")
+	snd_text.call()
+	snd.pressed.connect(func():
+		_on_sound_toggle()
+		snd_text.call())
+	y += 76.0
+	# Oyuncu adı (çevrimiçi sıralama)
+	y = _settings_section(overlay, "PLAYER NAME", y)
+	var name_lbl = Label.new()
+	name_lbl.position = Vector2(40, y)
+	name_lbl.size = Vector2(400, 28)
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.add_theme_font_override("font", UIFont.title(1))
+	name_lbl.add_theme_font_size_override("font_size", 18)
+	name_lbl.add_theme_color_override("font_color", Color(1, 1, 1))
+	overlay.add_child(name_lbl)
+	var online = Online.active and Online.registered()
+	name_lbl.text = Online.player_name() if online else "Offline"
+	var rn = _settings_button(overlay, Vector2(40, y + 34), Color(1.0, 0.8, 0.3), "", Callable())
+	var rn_text = func():
+		rn.text = "✏️  CHANGE NAME" if not Online.rename_needs_ad() else "🎬  CHANGE NAME (WATCH AD)"
+		name_lbl.text = Online.player_name() if Online.active and Online.registered() else "Offline"
+	rn_text.call()
+	rn.visible = online
+	var hint = Label.new()
+	hint.position = Vector2(40, y + 96)
+	hint.size = Vector2(400, 18)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.add_theme_font_override("font", UIFont.title(1))
+	hint.add_theme_font_size_override("font_size", 10)
+	hint.add_theme_color_override("font_color", Color(0.6, 0.65, 0.85))
+	hint.text = "This name is shown on the leaderboards" if online else "Connect to the internet to join the leaderboards"
+	overlay.add_child(hint)
+	var open_dialog = func():
+		var d = NameDialog.new()
+		d.closed.connect(func(_c): rn_text.call())
+		overlay.add_child(d)
+	rn.pressed.connect(func():
+		if not Online.rename_needs_ad():
+			open_dialog.call()
+			return
+		rn.disabled = true
+		rn.text = "⏳ LOADING AD…"
+		AdManager.show_rewarded_ad(func(earned: bool):
+			if not is_instance_valid(rn):
+				return
+			rn.disabled = false
+			if earned:
+				Online.grant_rename_credit()
+				AnalyticsManager.design_event("Online:RenameAd")
+				open_dialog.call()
+			rn_text.call()
+			if not earned:
+				rn.text = "Ad not ready · try again"))
+	y += 136.0
+	# Diğer
+	y = _settings_section(overlay, "ABOUT", y)
+	var pol = _settings_button(overlay, Vector2(40, y), Color(0.7, 0.75, 0.95), "🔒  PRIVACY POLICY", func(): OS.shell_open(POLICY_URL))
+	pol.add_theme_font_size_override("font_size", 14)
+	var ver = Label.new()
+	ver.position = Vector2(40, y + 62)
+	ver.size = Vector2(400, 18)
+	ver.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ver.add_theme_font_override("font", UIFont.title(1))
+	ver.add_theme_font_size_override("font_size", 10)
+	ver.add_theme_color_override("font_color", Color(0.5, 0.55, 0.75))
+	ver.text = "Magnet Shift v%s · novazlab" % str(ProjectSettings.get_setting("application/config/version", ""))
+	overlay.add_child(ver)
+
+func _settings_section(overlay: Control, text: String, y: float) -> float:
+	var l = Label.new()
+	l.text = text
+	l.position = Vector2(40, y)
+	l.size = Vector2(400, 18)
+	l.add_theme_font_override("font", UIFont.title(3))
+	l.add_theme_font_size_override("font_size", 11)
+	l.add_theme_color_override("font_color", Color(0.6, 0.66, 0.9))
+	overlay.add_child(l)
+	var line = ColorRect.new()
+	line.position = Vector2(40, y + 20)
+	line.size = Vector2(400, 1)
+	line.color = Color(1, 1, 1, 0.1)
+	overlay.add_child(line)
+	return y + 30.0
+
+func _settings_button(overlay: Control, pos: Vector2, col: Color, text: String, cb: Callable) -> Button:
+	var b = Button.new()
+	b.text = text
+	b.position = pos
+	b.size = Vector2(400, 52)
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_override("font", UIFont.title(2))
+	b.add_theme_font_size_override("font_size", 15)
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color(col.r * 0.18, col.g * 0.18, col.b * 0.24, 1)
+	sb.border_color = Color(col.r, col.g, col.b, 0.8)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(12)
+	for st in ["normal", "hover", "pressed", "hover_pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, sb)
+	b.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_disabled_color"]:
+		b.add_theme_color_override(st, col.lightened(0.2))
+	if cb.is_valid():
+		b.pressed.connect(cb)
+	overlay.add_child(b)
+	return b
+
 func _show_level_select(ui: CanvasLayer):
 	var max_lvl = _load_max_level()
 	var all_stars = _load_all_stars()
@@ -1266,6 +1371,17 @@ func _draw():
 		draw_colored_polygon(PackedVector2Array([icon_c + Vector2(-8, -4), icon_c + Vector2(8, -4),
 			icon_c + Vector2(9, 9), icon_c + Vector2(-9, 9)]), accent)
 		draw_circle(icon_c + Vector2(0, 3), 2.4, Color(1, 1, 1, 0.85))
+	elif icon_type == "gear":
+		# ayarlar: dişli çark
+		draw_circle(icon_c, 10, Color(accent.r, accent.g, accent.b, 0.12 + pulse * 0.1))
+		for k in 8:
+			var ga = k * TAU / 8.0 + time * 0.4
+			var gd = Vector2(cos(ga), sin(ga))
+			var go = gd.orthogonal()
+			draw_colored_polygon(PackedVector2Array([icon_c + gd * 6.0 + go * 2.2, icon_c + gd * 10.0 + go * 1.6,
+				icon_c + gd * 10.0 - go * 1.6, icon_c + gd * 6.0 - go * 2.2]), accent)
+		draw_circle(icon_c, 7.0, accent)
+		draw_circle(icon_c, 3.0, Color(0.04, 0.05, 0.1, 1.0))
 	elif icon_type == "podium":
 		# skor tablosu: 1-2-3 kürsüsü
 		draw_circle(icon_c, 9, Color(accent.r, accent.g, accent.b, 0.12 + pulse * 0.1))

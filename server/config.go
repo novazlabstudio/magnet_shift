@@ -5,18 +5,19 @@ import "os"
 // Sıralamalar. Her biri kendi dönemlerinde (günlük/haftalık/aylık/çeyreklik) ayrı ayrı tutulur;
 // oyuncu başına dönem içindeki EN İYİ sonuç geçerlidir.
 type BoardDef struct {
-	Asc     bool     // true: küçük değer daha iyi (süre)
-	Periods []string // bu sıralamanın açık olduğu dönemler
+	Asc        bool     // true: küçük değer daha iyi (süre)
+	Periods    []string // bu sıralamanın açık olduğu dönemler
+	SumByLevel bool     // true: değer = dönemde level başına en iyi sonuçların toplamı
 }
 
 var BoardDefs = map[string]BoardDef{
-	"endless": {Periods: Periods},                    // değer: ulaşılan bölüm (stage)
-	"dash":    {Periods: Periods},                    // değer: Polarity Dash mesafesi (metre)
-	"vortex":  {Periods: Periods},                    // değer: Magnet Vortex puanı
-	"daily":   {Asc: true, Periods: []string{"day"}}, // değer: günün Daily Challenge süresi (ms); level her gün değişir
+	// değer: dönemde her level'in en iyi puanının TOPLAMI (level puanı = 100 + 10×coin + 3 yıldızda 50)
+	"campaign": {Periods: Periods, SumByLevel: true},
+	"dash":     {Periods: Periods}, // değer: Polarity Dash mesafesi (metre)
+	"vortex":   {Periods: Periods}, // değer: Magnet Vortex puanı
 }
 
-var BoardNames = []string{"endless", "dash", "vortex", "daily"}
+var BoardNames = []string{"campaign", "dash", "vortex"}
 
 // Ödüller: dönem bitince her sıralamanın ilk 3'üne coin (+ altın/gümüş/bronz rozet).
 // Mağaza fiyatları 60–400 coin; ödüller ekonomiyi bozmayacak ölçüde.
@@ -41,10 +42,9 @@ const (
 	MaxRegistersPerIPHour = 20
 
 	// Sınırlar (oyundaki tasarım değerlerinin üstünde, pay bırakılmış)
-	EndlessMaxStage       = 500
-	EndlessMinSecPerStage = 3.0
-	DailyMinMs            = 2500
-	DailySuspiciousMs     = 6000
+	CampaignMaxLevel      = 50
+	CampaignMaxLevelScore = 700 // 100 + 10×coin (bir level'de en çok ~40 coin) + 50
+	CampaignMinSec        = 2.0
 	DashMaxMetersPerSec   = 18.0 // oyunda en yüksek hız 16 m/sn
 	VortexMaxDuration     = 130.0
 	VortexMaxScore        = 60000

@@ -47,25 +47,25 @@ Yerel testler:
 | `POST /v1/register` | → token + otomatik ad `Player-12345` |
 | `GET /v1/me` | profil |
 | `POST /v1/name` | ad (3–16 karakter, küfür/rezerve filtresi, benzersiz, 60 sn bekleme) |
-| `POST /v1/scores` | `{sid, board, value, duration, day, hero, played_at}`; yanıt counted / duplicate / rejected:… / banned |
+| `POST /v1/scores` | `{sid, board, value, duration, level, hero, played_at}`; yanıt counted / duplicate / rejected:… / banned |
 | `GET /v1/board?board=&period=` | ilk 50 + oyuncunun kendi sırası + kalan süre + ödüller + önceki dönemin ilk 3'ü |
 | `GET /v1/rewards`, `POST /v1/rewards/ack` | dönem ödülleri; oyun önce coin'i verir, sonra onaylar, çift verilmez |
 
 - **Sıralamalar:**
 
-| Sıralama | Değer | Yön | Dönemler |
-|---|---|---|---|
-| endless | bölüm | büyük iyi | gün/hafta/ay/çeyrek |
-| dash | metre | büyük iyi | gün/hafta/ay/çeyrek |
-| vortex | puan | büyük iyi | gün/hafta/ay/çeyrek |
-| daily | ms | küçük iyi | yalnızca gün |
+| Sıralama | Değer | Dönemler |
+|---|---|---|
+| campaign | dönemde her level'in en iyi puanının toplamı (level puanı = 100 + 10×coin + 3 yıldızda 50; `level_best` tablosu) | gün/hafta/ay/çeyrek |
+| dash | metre (en iyi) | gün/hafta/ay/çeyrek |
+| vortex | puan (en iyi) | gün/hafta/ay/çeyrek |
+
+Endless ve Daily için sıralama 2026-11-29'da kaldırıldı (kullanıcı: ekran çok karışıktı).
 
 - **Dönemler** Türkiye saatiyle gece yarısı biter, hafta pazartesi başlar. Kapanış dakikada bir arka planda yapılır. Sıralamada en az 3 oyuncu varsa ilk 3'e coin ve rozet verilir (`RewardCoins`).
 - **Sınırlar** `server/config.go`'da:
   - saatte 90 sonuç
   - en fazla 48 saat bekletilmiş sonuç
   - Dash ≤ 18 m/sn
-  - Endless ≥ 3 sn/bölüm, en fazla 500
-  - Daily ≥ 2,5 sn; 6 sn altı şüpheli
+  - Campaign: level 1–50, level puanı 100–700, süre ≥ 2 sn
   - Vortex ≤ 60.000 puan, tur 20–130 sn; 20.000 üstü şüpheli
 - **Temizlik:** eski sonuç kayıtları 120 gün sonra silinir, günlük satırlar 45 gün sonra. Ödüller ve rozetler kalır.

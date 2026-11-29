@@ -293,7 +293,8 @@ func (a *App) rename(r *http.Request, body []byte) (any, error) {
 
 type scoreReq struct {
 	SID      string  `json:"sid"`   // oyunun ürettiği benzersiz sonuç kimliği (tekrar gönderimde çift sayılmaz)
-	Board    string  `json:"board"` // endless | dash | vortex | daily
+	Board    string  `json:"board"` // campaign | dash | vortex
+	Level    int     `json:"level"` // campaign: level numarası (1..50)
 	Value    int64   `json:"value"`
 	Duration float64 `json:"duration"` // oynanış süresi (saniye)
 	Day      string  `json:"day"`      // daily: oyunun Daily Challenge günü (YYYY-MM-DD)
@@ -313,22 +314,15 @@ func (a *App) validateScore(q *scoreReq, played, now time.Time) string {
 		return "rejected:old"
 	}
 	switch q.Board {
-	case "endless":
-		if q.Value > EndlessMaxStage {
+	case "campaign":
+		if q.Level < 1 || q.Level > CampaignMaxLevel {
+			return "rejected:level"
+		}
+		if q.Value < 100 || q.Value > CampaignMaxLevelScore {
 			return "rejected:cap"
 		}
-		if q.Duration < float64(q.Value)*EndlessMinSecPerStage {
+		if q.Duration < CampaignMinSec {
 			return "rejected:fast"
-		}
-	case "daily":
-		if q.Day != periodKey("day", now) {
-			return "rejected:day" // dünün level'i bugünün sıralamasına yazılamaz
-		}
-		if q.Value < DailyMinMs || q.Value > 3600*1000 {
-			return "rejected:cap"
-		}
-		if q.Value < DailySuspiciousMs {
-			return "suspicious"
 		}
 	case "dash":
 		if float64(q.Value) > q.Duration*DashMaxMetersPerSec+30 {
@@ -393,9 +387,9 @@ func (a *App) submitScore(r *http.Request, body []byte) (any, error) {
 		stored = "counted"
 	}
 	tag, err := tx.Exec(ctx,
-		`INSERT INTO scores (player_id, sid, board, value, duration, played_at, status, created_at)
-		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (player_id, sid) DO NOTHING`,
-		p.ID, q.SID, q.Board, q.Value, q.Duration, played, stored, now)
+		`INSERT INTO scores (player_id, sid, board, value, duration, played_at, status, created_at, level)
+		 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (player_id, sid) DO NOTHING`,
+		p.ID, q.SID, q.Board, q.Value, q.Duration, played, stored, now, q.Level)
 	if err != nil {
 		return nil, err
 	}
@@ -431,12 +425,44 @@ func sortValue(board string, v int64) int64 {
 // applyScore: sıralamanın açık olduğu her dönemde oyuncunun en iyi sonucu güncellenir. Sonuç, sunucuya
 // ulaştığı anın dönemine yazılır (bekletilmiş sonuçlar kapanmış dönemlere eklenemez).
 func (a *App) applyScore(ctx context.Context, tx pgx.Tx, pid int64, q *scoreReq, now time.Time) error {
+	if BoardDefs[q.Board].SumByLevel {
+		return a.applyLevelScore(ctx, tx, pid, q, now)
+	}
 	s := sortValue(q.Board, q.Value)
 	for _, per := range BoardDefs[q.Board].Periods {
 		if _, err := tx.Exec(ctx, `INSERT INTO board_entries (board, period, pkey, player_id, value, sort, at) VALUES ($1,$2,$3,$4,$5,$6,$7)
 			ON CONFLICT (board, period, pkey, player_id) DO UPDATE SET value = EXCLUDED.value, sort = EXCLUDED.sort, at = EXCLUDED.at
 			WHERE EXCLUDED.sort > board_entries.sort`,
 			q.Board, per, periodKey(per, now), pid, q.Value, s, now); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// applyLevelScore: toplamlı sıralama (campaign). Level'in dönemdeki en iyisi artarsa yalnızca fark eklenir;
+// aynı level'i tekrar tekrar oynamak toplamı şişirmez, daha iyi oynamak artırır.
+func (a *App) applyLevelScore(ctx context.Context, tx pgx.Tx, pid int64, q *scoreReq, now time.Time) error {
+	for _, per := range BoardDefs[q.Board].Periods {
+		key := periodKey(per, now)
+		var best int64
+		err := tx.QueryRow(ctx, `SELECT best FROM level_best WHERE board=$1 AND period=$2 AND pkey=$3 AND player_id=$4 AND level=$5`,
+			q.Board, per, key, pid, q.Level).Scan(&best)
+		if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if q.Value <= best {
+			continue
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO level_best (board, period, pkey, player_id, level, best) VALUES ($1,$2,$3,$4,$5,$6)
+			ON CONFLICT (board, period, pkey, player_id, level) DO UPDATE SET best = EXCLUDED.best`,
+			q.Board, per, key, pid, q.Level, q.Value); err != nil {
+			return err
+		}
+		d := q.Value - best
+		if _, err := tx.Exec(ctx, `INSERT INTO board_entries (board, period, pkey, player_id, value, sort, at) VALUES ($1,$2,$3,$4,$5,$5,$6)
+			ON CONFLICT (board, period, pkey, player_id) DO UPDATE SET value = board_entries.value + $5, sort = board_entries.sort + $5, at = EXCLUDED.at`,
+			q.Board, per, key, pid, d, now); err != nil {
 			return err
 		}
 	}

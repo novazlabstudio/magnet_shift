@@ -72,6 +72,17 @@ var migrations = []string{
 		UNIQUE (board, period, pkey, rank)
 	);
 	CREATE INDEX rewards_player ON rewards (player_id, acked_at);`,
+	// 2: normal oyun (campaign) sıralaması: level başına dönem içi en iyi puan
+	`ALTER TABLE scores ADD COLUMN level INT NOT NULL DEFAULT 0;
+	CREATE TABLE level_best (
+		board     TEXT NOT NULL,
+		period    TEXT NOT NULL,
+		pkey      TEXT NOT NULL,
+		player_id BIGINT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+		level     INT NOT NULL,
+		best      BIGINT NOT NULL,
+		PRIMARY KEY (board, period, pkey, player_id, level)
+	);`,
 }
 
 func migrate(ctx context.Context, db *pgxpool.Pool) error {

@@ -310,7 +310,8 @@ func fake_server(method: String, path: String, body: String) -> Dictionary:
 	if path.begins_with("/v1/board"):
 		var b = path.get_slice("board=", 1).get_slice("&", 0)
 		var names = ["NeonFox", "Mıknatıs Kral", "ZapQueen", "Polaris_77", "Ferro Fan", "Kenji", "Lucía", "MagnetMax", "Ayşe", "SkyRunner", "Bolt", "Tomasz"]
-		var vals = {"endless": [41, 37, 33, 30, 28, 25, 22, 20, 18, 15, 12, 9], "dash": [2410, 2150, 1890, 1702, 1530, 1388, 1204, 990, 870, 640, 510, 333],
+		var vals = {"campaign": [9420, 8310, 7700, 6950, 6100, 5480, 4920, 4100, 3350, 2600, 1900, 1250],
+			"endless": [41, 37, 33, 30, 28, 25, 22, 20, 18, 15, 12, 9], "dash": [2410, 2150, 1890, 1702, 1530, 1388, 1204, 990, 870, 640, 510, 333],
 			"vortex": [8420, 7710, 6980, 6100, 5540, 4980, 4420, 3900, 3310, 2770, 2200, 1650], "daily": [21340, 23110, 24980, 26200, 27950, 29400, 31020, 33800, 36100, 39990, 44210, 51800]}
 		var e = []
 		for i in 12:
@@ -444,14 +445,14 @@ func _run() -> void:
 			print("DBG live rename=", res.get("rename"))
 			Online.submit("dash", 123, 30.0)
 			Online.submit("vortex", 2222, 61.0)
-			Online.submit("daily", 31000, 31.0, RunMode.challenge_day())
-			Online.submit("endless", 3, 40.0)
+			Online.submit("campaign", 230, 40.0, 3)
+			Online.submit("campaign", 180, 35.0, 4)
 			for i in 40:
 				if (Online.state()["queue"] as Array).is_empty():
 					break
 				await wait(0.25)
 			print("DBG live queue_left=", (Online.state()["queue"] as Array).size())
-			for b in ["dash", "vortex", "daily", "endless"]:
+			for b in ["campaign", "dash", "vortex"]:
 				var r2 = {}
 				Online.fetch_board(b, "day", func(ok, d): r2["ok"] = ok; r2["d"] = d)
 				for i in 40:
@@ -534,7 +535,7 @@ func _run() -> void:
 			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
 			await wait(0.6)
 			var ui = gm().get_node("UI")
-			var bd = OnlineBoard.open(ui, "endless")
+			var bd = OnlineBoard.open(ui)
 			await wait(0.6)
 			await shot("10_board_welcome")
 			var dlg = bd.get_children().filter(func(c): return c is NameDialog)
@@ -546,19 +547,25 @@ func _run() -> void:
 				dlg[0]._edit.text = "Doğan"
 				dlg[0]._on_save()
 			await wait(0.4)
-			await shot("12_board_endless_day")
-			bd._select("dash", "week")
+			await shot("12_board_campaign_day")
+			await tap_button("WEEK")
 			await wait(0.4)
-			await shot("13_board_dash_week")
-			bd._select("daily", "month")
+			await shot("13_board_campaign_week")
+			await tap_button("DASH")
 			await wait(0.4)
-			await shot("14_board_daily")
-			bd._select("vortex", "quarter")
+			await shot("14_board_dash_week")
+			await tap_button("VORTEX")
+			await tap_button("SEASON")
 			await wait(0.4)
 			await shot("15_board_vortex_season")
-			bd._select("runs", "day")
-			await wait(0.4)
-			await shot("16_board_runs")
+			bd.queue_free()
+			await wait(0.2)
+			await tap(Vector2(326, 42))   # üst çubukta ⚙ SETTINGS
+			await wait(0.5)
+			await shot("16_settings")
+			await tap_button("CHANGE NAME")
+			await wait(0.8)
+			await shot("17_settings_rename")
 		"menu":
 			seed_save(12, 520, true)
 			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")

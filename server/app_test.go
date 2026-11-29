@@ -135,11 +135,16 @@ var seq = 0
 // score: sonuç gönderir (played_at = şimdiki an), durumu döner.
 func (e *env) score(tok, board string, value int64, dur float64) string {
 	e.t.Helper()
+	return e.scoreLvl(tok, board, value, dur, 0)
+}
+
+func (e *env) scoreLvl(tok, board string, value int64, dur float64, level int) string {
+	e.t.Helper()
 	seq++
 	e.now = e.now.Add(time.Minute)
 	code, out := e.post("/v1/scores", tok, map[string]any{
 		"sid": fmt.Sprintf("s%d", seq), "board": board, "value": value, "duration": dur,
-		"day": periodKey("day", e.now), "hero": 2, "played_at": e.now.Unix(),
+		"level": level, "hero": 2, "played_at": e.now.Unix(),
 	})
 	if code != 200 {
 		e.t.Fatalf("sonuç: %d %v", code, out)
@@ -179,7 +184,7 @@ func TestPeriods(t *testing.T) {
 	if prevKey("day", tm) != "2026-11-22" || prevKey("week", tm) != "2026-W47" || prevKey("quarter", tm) != "2026-Q3" {
 		t.Error("önceki dönem yanlış")
 	}
-	if !boardHas("daily", "day") || boardHas("daily", "week") || !boardHas("dash", "quarter") {
+	if !boardHas("campaign", "quarter") || !boardHas("dash", "day") || validBoard("daily") || validBoard("endless") {
 		t.Error("sıralama dönemleri yanlış")
 	}
 }
@@ -242,42 +247,35 @@ func TestScoresAndRanking(t *testing.T) {
 	e.post("/v1/name", a, map[string]any{"name": "Alpha"})
 	e.post("/v1/name", b, map[string]any{"name": "Bravo"})
 
-	// Endless: büyük olan iyi; daha kötü sonuç rekoru düşürmez
-	if s := e.score(a, "endless", 12, 300); s != "counted" {
-		t.Fatal(s)
+	// Campaign: dönemde level başına en iyi puanların TOPLAMI
+	if st := e.scoreLvl(a, "campaign", 230, 40, 1); st != "counted" {
+		t.Fatal(st)
 	}
-	e.score(a, "endless", 5, 100)
-	e.score(b, "endless", 20, 500)
-	e.score(c, "endless", 12, 300) // a ile eşit: önce ulaşan önde
-	bd := e.board(a, "endless", "week")
+	e.scoreLvl(a, "campaign", 200, 40, 1) // daha kötü: toplam değişmez
+	e.scoreLvl(a, "campaign", 150, 40, 2) // 230 + 150 = 380
+	e.scoreLvl(b, "campaign", 300, 40, 1)
+	e.scoreLvl(c, "campaign", 390, 40, 5)
+	e.scoreLvl(a, "campaign", 250, 40, 1) // level 1 iyileşti: +20 → 400
+	bd := e.board(a, "campaign", "week")
 	en := entries(bd)
-	if len(en) != 3 || en[0]["name"] != "Bravo" || num(en[1]["value"]) != 12 || en[1]["name"] != "Alpha" || en[1]["me"] != true {
-		t.Fatalf("endless sıralama: %v", en)
+	if len(en) != 3 || en[0]["name"] != "Alpha" || num(en[0]["value"]) != 400 || num(en[1]["value"]) != 390 || en[2]["name"] != "Bravo" {
+		t.Fatalf("campaign sıralama: %v", en)
 	}
-	if me := bd["me"].(map[string]any); num(me["rank"]) != 2 || num(me["hero"]) != 2 {
+	if me := bd["me"].(map[string]any); num(me["rank"]) != 1 || num(me["value"]) != 400 {
 		t.Fatalf("benim sıram: %v", me)
 	}
 	if bd["asc"] != false || num(bd["total"]) != 3 {
 		t.Fatalf("meta: %v", bd)
 	}
-
-	// Daily: küçük süre iyi; yalnızca günlük dönem
-	e.score(a, "daily", 30000, 30)
-	e.score(a, "daily", 45000, 45)
-	e.score(b, "daily", 25000, 25)
-	en = entries(e.board(a, "daily", "day"))
-	if en[0]["name"] != "Bravo" || num(en[1]["value"]) != 30000 {
-		t.Fatalf("daily sıralama: %v", en)
+	// Dash: büyük olan iyi; daha kötü sonuç rekoru düşürmez
+	e.score(b, "dash", 500, 60)
+	e.score(b, "dash", 300, 60)
+	if en := entries(e.board(a, "dash", "day")); num(en[0]["value"]) != 500 {
+		t.Fatalf("dash: %v", en)
 	}
-	if code, _ := e.get("/v1/board?board=daily&period=week", a); code != 400 {
-		t.Fatal("daily haftalık açılmamalı")
-	}
-	// Dünün günüyle gönderilen daily reddedilir
-	seq++
-	_, out := e.post("/v1/scores", a, map[string]any{"sid": "old-day", "board": "daily", "value": 20000, "duration": 20,
-		"day": "2026-11-22", "played_at": e.now.Unix()})
-	if out["status"] != "rejected:day" {
-		t.Fatalf("eski gün: %v", out)
+	// Kaldırılan sıralamalar
+	if code, _ := e.get("/v1/board?board=endless&period=day", a); code != 400 {
+		t.Fatal("endless sıralaması kapalı olmalı")
 	}
 
 	// Sınırlar
@@ -287,18 +285,26 @@ func TestScoresAndRanking(t *testing.T) {
 		dur   float64
 		want  string
 	}{
-		{"endless", 50, 60, "rejected:fast"},
-		{"endless", 501, 99999, "rejected:values"},
+		{"dash", 501, 99999, "rejected:values"},
 		{"dash", 2000, 60, "rejected:cap"},
 		{"dash", 900, 60, "counted"},
 		{"vortex", 3000, 10, "rejected:cap"},
 		{"vortex", 25000, 60, "counted"}, // şüpheli: sayılır, yönetici listesine düşer
 		{"vortex", 1800, 62, "counted"},
-		{"daily", 1000, 1, "rejected:cap"},
 	}
 	for _, ch := range checks {
 		if s := e.score(c, ch.board, ch.v, ch.dur); s != ch.want {
 			t.Errorf("%s %d/%v: %s, beklenen %s", ch.board, ch.v, ch.dur, s, ch.want)
+		}
+	}
+	for _, ch := range []struct {
+		v     int64
+		dur   float64
+		level int
+		want  string
+	}{{200, 30, 0, "rejected:level"}, {200, 30, 51, "rejected:level"}, {900, 30, 3, "rejected:cap"}, {50, 30, 3, "rejected:cap"}, {200, 1, 3, "rejected:fast"}} {
+		if s := e.scoreLvl(c, "campaign", ch.v, ch.dur, ch.level); s != ch.want {
+			t.Errorf("campaign %d/%v/L%d: %s, beklenen %s", ch.v, ch.dur, ch.level, s, ch.want)
 		}
 	}
 	res, err := http.Get(e.adm.URL + "/admin/suspicious")

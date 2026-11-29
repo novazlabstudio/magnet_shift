@@ -44,6 +44,9 @@ func (a *App) adminBan(r *http.Request, body []byte) (any, error) {
 			return nil, err
 		}
 		n += tag.RowsAffected()
+		if _, err := a.db.Exec(r.Context(), `DELETE FROM level_best WHERE player_id=$1 AND period=$2 AND pkey=$3`, id, per, key); err != nil {
+			return nil, err
+		}
 	}
 	return map[string]any{"banned": id, "removed_entries": n}, nil
 }

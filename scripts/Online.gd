@@ -2,7 +2,7 @@ extends Node
 
 # Çevrimiçi sıralama istemcisi (autoload "Online"). Sunucu: server/ (api.novazlabstudio.com/magnetshift).
 # - İlk açılışta sunucudan oyuncu kimliği (token) ve otomatik ad (Player-12345) alınır; Progress kaydında saklanır.
-# - Sonuçlar (Endless bölümü, Daily süresi, Dash mesafesi, Vortex puanı) kuyruğa yazılır ve sırayla gönderilir;
+# - Sonuçlar (normal oyunda level puanı, Dash mesafesi, Vortex puanı) kuyruğa yazılır ve sırayla gönderilir;
 #   internet yoksa bekler, sonra gönderilir.
 # - Dönem ödülleri: önce coin verilir ve kaydedilir, sonra sunucuya onay gönderilir. Verilen ödül kimlikleri
 #   saklandığı için onay ulaşmasa bile aynı ödül iki kez verilmez.
@@ -18,7 +18,7 @@ const GRANTED_KEEP := 200
 const RETRY_SEC := 45.0
 const TIMEOUT_SEC := 12.0
 
-const BOARDS := ["endless", "dash", "vortex", "daily"]
+const BOARDS := ["campaign", "dash", "vortex"]
 
 var active := false
 var api_base := ""
@@ -111,8 +111,8 @@ func grant_rename_credit() -> void:
 
 # ── Genel kullanım ──────────────────────────────────────────────────────────
 
-# Sonuç gönderir. board: endless | dash | vortex | daily; duration: oynanış süresi (sn)
-func submit(board: String, value: int, duration: float, day: String = "") -> void:
+# Sonuç gönderir. board: campaign | dash | vortex; duration: oynanış süresi (sn); level: campaign için level no
+func submit(board: String, value: int, duration: float, level: int = 0) -> void:
 	if not active or value <= 0 or not board in BOARDS:
 		return
 	var s := state()
@@ -120,7 +120,7 @@ func submit(board: String, value: int, duration: float, day: String = "") -> voi
 	var q: Array = s["queue"]
 	q.append({
 		"sid": "%d-%d-%d" % [int(Time.get_unix_time_from_system()), int(s["seq"]), randi() % 100000],
-		"board": board, "value": value, "duration": snappedf(duration, 0.1), "day": day,
+		"board": board, "value": value, "duration": snappedf(duration, 0.1), "level": level,
 		"hero": HeroManager.get_hero(), "played_at": int(Time.get_unix_time_from_system()),
 	})
 	while q.size() > QUEUE_MAX:

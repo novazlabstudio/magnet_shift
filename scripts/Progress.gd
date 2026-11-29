@@ -276,7 +276,6 @@ func on_daily_challenge_clear(ms: int) -> Dictionary:
 	if reward > 0:
 		add_coins(reward, "DailyChallenge")
 	PlayGames.submit_score("daily", ms)
-	Online.submit("daily", ms, ms / 1000.0, today)
 	return {"new_best": new_best, "reward": reward}
 
 func on_endless_stage(stage: int) -> bool:
@@ -341,6 +340,10 @@ func on_arcade_result(mode: String, value: int, duration: float) -> bool:
 	Online.submit(mode, value, duration)
 	AnalyticsManager.design_event("Arcade:%s:Over" % mode.capitalize(), float(value))
 	return new_best
+
+# Normal oyun (CAMPAIGN) sıralaması için level puanı: bitirmek 100 + coin başına 10 + 3 yıldızda 50
+func campaign_points(coins: int, stars: int) -> int:
+	return 100 + 10 * maxi(0, coins) + (50 if stars >= 3 else 0)
 
 func total_stars(all_stars: Array) -> int:
 	var t = 0
