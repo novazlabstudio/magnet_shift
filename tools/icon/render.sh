@@ -20,3 +20,9 @@ shot "layer=fg&fit=0.74" adaptive_fg_432.png 432
 shot "layer=bg" adaptive_bg_432.png 432
 shot "layer=mono&fit=0.70" adaptive_mono_432.png 432
 rm -rf "$TMP"
+# Play Store tanıtım görseli (1024x500): ikondaki sahne + başlık (tools/icon/feature.html)
+"$CH" --headless=new --disable-gpu --hide-scrollbars --default-background-color=00000000 --window-size=1024,1024 \
+  --screenshot="$HERE/_fg1024.png" "file://$HERE/icon.html?layer=fg&size=1024" >/dev/null 2>&1
+"$CH" --headless=new --disable-gpu --hide-scrollbars --window-size=1024,500 \
+  --screenshot="$HOME/Desktop/MagnetShift_Store_1.4.0/feature_graphic_1024x500.png" "file://$HERE/feature.html" >/dev/null 2>&1
+echo "  ~/Desktop/MagnetShift_Store_1.4.0/feature_graphic_1024x500.png"
