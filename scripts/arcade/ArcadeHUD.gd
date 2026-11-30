@@ -192,13 +192,13 @@ func show_result(d: Dictionary) -> void:
 	big.scale = Vector2(0.4, 0.4)
 	big.create_tween().tween_property(big, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	var nb = bool(d.get("new_best", false))
-	var best = _label(("⭐ NEW BEST!" if nb else "BEST  " + str(d.get("best", ""))), Vector2(0, 118), Vector2(cw, 24), 15,
+	var best = _label(("⭐ NEW BEST!" if nb else Lang.t("BEST  %s") % str(d.get("best", ""))), Vector2(0, 118), Vector2(cw, 24), 15,
 		Color(1.0, 0.85, 0.3) if nb else Color(0.7, 0.75, 0.95), 3)
 	best.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	best.reparent(card, false)
 	var extra = str(d.get("extra", ""))
 	var coins = int(d.get("coins", 0))
-	var info = ("💰 +%d coins" % coins) + (("   ·   " + extra) if extra != "" else "")
+	var info = (Lang.t("💰 +%d coins") % coins) + (("   ·   " + extra) if extra != "" else "")
 	var il = _label(info, Vector2(0, 146), Vector2(cw, 22), 13, Color(1.0, 0.88, 0.45), 1)
 	il.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	il.reparent(card, false)
@@ -220,7 +220,7 @@ func show_result(d: Dictionary) -> void:
 					cont.text = "Ad not ready · try again"))
 		cont.reparent(card, false)
 		y += 60.0
-	var again = _button(ArcadeKit.play_label(mode).replace("▶ PLAY", "↻ PLAY AGAIN"), Vector2(30, y), Vector2(cw - 60, 52), accent, Callable())
+	var again = _button(ArcadeKit.play_label(mode, true), Vector2(30, y), Vector2(cw - 60, 52), accent, Callable())
 	again.pressed.connect(func():
 		again.disabled = true
 		ArcadeKit.start(mode, func(ok: bool):

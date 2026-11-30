@@ -78,7 +78,7 @@ func ScreenUtil_safe_top() -> float:
 func _hud() -> void:
 	hud.set_main(OnlineBoard._thousands(score))
 	var tl = int(ceil(time_left))
-	hud.set_sub(("⏱ %d s" % tl) + ("   ·   BEST %s" % OnlineBoard._thousands(best) if best > 0 else ""))
+	hud.set_sub((Lang.t("⏱ %d s") % tl) + (Lang.t("   ·   BEST %s") % OnlineBoard._thousands(best) if best > 0 else ""))
 	hud.set_right("💰 %d" % coins)
 	hud.sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.35, 0.3) if time_left < 10.0 and int(time_left * 4) % 2 == 0 else Color(0.3, 0.9, 1.0, 0.9))
 
@@ -329,7 +329,7 @@ func _check_crusher() -> void:
 		var add = min(5.0 * clocks, CLOCK_BONUS_MAX - clock_bonus)
 		clock_bonus += add
 		time_left += add
-		hud.float_text("⏱ +%d s" % int(add), crusher + Vector2(0, -120), Color(0.5, 1.0, 0.9), 18)
+		hud.float_text(Lang.t("⏱ +%d s") % int(add), crusher + Vector2(0, -120), Color(0.5, 1.0, 0.9), 18)
 	SoundManager.play_sfx("crush", -5.0, 0.9 + min(n, 20) * 0.02)
 	hud.float_text("+%d   x%.1f" % [gain, mult] if n > 1 else "+%d" % gain, crusher + Vector2(0, -80),
 		Color(1.0, 0.9, 0.4) if mult < 2.5 else Color(1.0, 0.55, 1.0), 20 if mult < 2.5 else 26)
@@ -393,7 +393,7 @@ func _end() -> void:
 	await get_tree().create_timer(0.7).timeout
 	hud.show_result({"title": "TIME'S UP", "value": OnlineBoard._thousands(score),
 		"best": OnlineBoard._thousands(max(best, score)), "new_best": nb,
-		"coins": coins, "extra": "biggest load %d" % biggest, "can_continue": false})
+		"coins": coins, "extra": Lang.t("biggest load %d") % biggest, "can_continue": false})
 
 # ── Efektler ───────────────────────────────────────────────────────────────
 func _part(p: Vector2, v: Vector2, col: Color, life: float, r: float) -> void:
@@ -479,7 +479,7 @@ func _draw_vortex(tm: float) -> void:
 	var pulse = 0.5 + 0.5 * sin(tm * 4.0)
 	draw_arc(c, CRUSHER_R, 0, TAU, 48, Color(0.4, 0.9, 1.0, 0.6 + 0.3 * pulse), 3.0)
 	draw_arc(c, CRUSHER_R + 8 + pulse * 4, 0, TAU, 48, Color(0.4, 0.9, 1.0, 0.18), 2.0)
-	draw_string(ThemeDB.fallback_font, c + Vector2(-50, CRUSHER_R + 26), "DROP HERE", HORIZONTAL_ALIGNMENT_CENTER, 100, 12, Color(0.5, 0.9, 1.0, 0.6))
+	draw_string(ThemeDB.fallback_font, c + Vector2(-50, CRUSHER_R + 26), Lang.t("DROP HERE"), HORIZONTAL_ALIGNMENT_CENTER, 100, 12, Color(0.5, 0.9, 1.0, 0.6))
 
 func _draw_item(it: Dictionary, tm: float) -> void:
 	var p: Vector2 = it["p"]

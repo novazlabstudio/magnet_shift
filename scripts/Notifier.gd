@@ -58,12 +58,12 @@ func _schedule_all() -> void:
 	var streak = Progress.streak_info()
 	var t1 = _secs_until(1, EVENING_HOUR)
 	if int(streak["count"]) >= 2:
-		_n.schedule(ID_TOMORROW, "🔥 Keep your %d-day streak!" % int(streak["count"]),
-			"Clear one level today to keep it alive.", t1)
+		_n.schedule(ID_TOMORROW, Lang.t("🔥 Keep your %d-day streak!") % int(streak["count"]),
+			Lang.t("Clear one level today to keep it alive."), t1)
 	else:
-		_n.schedule(ID_TOMORROW, "🎁 Your daily reward is ready",
-			"Free coins are waiting. Tap to claim!", t1)
-	_n.schedule(ID_DAY3, "📅 A new Daily Challenge is live",
-		"One fresh level, one global leaderboard. How fast can you climb?", _secs_until(3, EVENING_HOUR))
-	_n.schedule(ID_DAY7, "🧲 The magnets miss you",
-		"Your heroes are waiting. Jump back in for a quick climb!", _secs_until(7, EVENING_HOUR))
+		_n.schedule(ID_TOMORROW, Lang.t("🎁 Your daily reward is ready"),
+			Lang.t("Free coins are waiting. Tap to claim!"), t1)
+	_n.schedule(ID_DAY3, Lang.t("📅 A new Daily Challenge is live"),
+		Lang.t("One fresh level every day. How fast can you climb?"), _secs_until(3, EVENING_HOUR))
+	_n.schedule(ID_DAY7, Lang.t("🧲 The magnets miss you"),
+		Lang.t("Your heroes are waiting. Jump back in for a quick climb!"), _secs_until(7, EVENING_HOUR))

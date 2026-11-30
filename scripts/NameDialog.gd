@@ -65,7 +65,7 @@ func _ready() -> void:
 	card.add_child(_edit)
 	_err = _text(card, "3–16 letters or numbers", Vector2(0, 146), 11, Color(0.6, 0.65, 0.85), 1)
 	_save = _button(card, "✔ SAVE", Vector2(40, 186), Vector2(340, 46), Color(0.3, 1.0, 0.55), _on_save)
-	var keep_text = ("KEEP \"%s\"" % Online.player_name()) if welcome else "CANCEL"
+	var keep_text = (Lang.t("KEEP \"%s\"") % Online.player_name()) if welcome else "CANCEL"
 	_button(card, keep_text, Vector2(40, 240), Vector2(340, 40), Color(0.6, 0.65, 0.85), func(): _close(false))
 	if welcome:
 		AnalyticsManager.design_event("Online:NamePrompt")

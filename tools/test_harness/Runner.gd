@@ -6,6 +6,10 @@ var scen := OS.get_environment("MS_SCENARIO")
 func _ready() -> void:
 	if scen == "":
 		return
+	# Test dili: varsayılan İngilizce (Mac'in diline göre değişmesin); MS_LANG=tr ile Türkçe
+	var lang = OS.get_environment("MS_LANG")
+	Progress.data["lang"] = lang if lang != "" else "en"
+	Lang.set_language(Progress.data["lang"])
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	call_deferred("_run")
 
@@ -98,7 +102,19 @@ func tap_node(node_name: String) -> void:
 	if n == null:
 		print("DBG node not found: ", node_name)
 		return
-	await tap(n.get_global_rect().get_center())
+	var hit = {"n": 0}
+	var cb = func(): hit["n"] += 1
+	if n is BaseButton:
+		n.pressed.connect(cb)
+	var pos = n.get_global_rect().get_center()
+	await tap(pos)
+	await wait(0.05)
+	if is_instance_valid(n) and n is BaseButton:
+		n.pressed.disconnect(cb)
+		if hit["n"] == 0:
+			var bl = []
+			_blockers(get_tree().root, pos, bl)
+			print("DBG tap_node '", node_name, "' NOT pressed at ", pos, " disabled=", n.disabled, " controls: ", bl)
 
 # ── Tanıtım videosu kaplaması (yalnızca test kopyası; oyunda yok) ──
 var _vid: CanvasLayer
@@ -431,6 +447,83 @@ func fake_server(method: String, path: String, body: String) -> Dictionary:
 func _run() -> void:
 	await wait(0.3)
 	match scen:
+		"tour":
+			# Dil kontrolü için ekran turu (MS_LANG=tr ile Türkçe taşma kontrolü)
+			var L = Progress.data["lang"]
+			seed_save(12, 520, true)
+			Progress.data["lang"] = L
+			Online.configure_for_test("https://fake", "k".repeat(32), fake_server)
+			Online._kick()
+			fake_results = "win"
+			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+			await wait(1.2)
+			await shot("t01_daily_reward")
+			await tap_button(Lang.t("CLAIM %d").split(" ")[0])
+			await wait(2.6)
+			await shot("t02_results")
+			await tap_button(Lang.t("✔ AWESOME!").substr(2))
+			await wait(0.4)
+			await shot("t03_menu")
+			for step in ["settings", "shop", "awards", "board", "hero"]:
+				get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+				await wait(0.7)
+				var ui = gm().get_node("UI")
+				var dr = ui.get_node_or_null("DailyReward")
+				if dr:
+					dr.queue_free()
+				match step:
+					"settings": gm()._show_settings(ui)
+					"shop": gm()._show_shop(ui)
+					"awards": gm()._show_awards(ui)
+					"board":
+						var bd = OnlineBoard.open(ui)
+						await wait(0.4)
+						for c in bd.get_children():
+							if c is NameDialog:
+								c._close(false)
+					"hero": gm()._show_ad_unlock(ui, HeroManager.BLAZE_ID, Color(1.0, 0.45, 0.05))
+				await wait(0.7)
+				await shot("t04_" + step)
+			# oyun içi
+			get_tree().change_scene_to_file("res://scenes/Level7.tscn")
+			await wait(2.0)
+			await shot("t09_level")
+			gm()._on_level_complete()
+			await wait(1.5)
+			await shot("t10_level_complete")
+			get_tree().change_scene_to_file("res://scenes/Level8.tscn")
+			await wait(1.5)
+			gm().lives = 1
+			gm().player.die("laser")
+			await wait(3.0)
+			await shot("t11_game_over")
+			Progress.data["howto_seen"] = {}
+			get_tree().change_scene_to_file("res://scenes/PolarityDash.tscn")
+			await wait(1.0)
+			await shot("t12_dash_howto")
+			await tap(Vector2(240, 700))
+			await wait(0.6)
+			gm()._die()
+			await wait(2.0)
+			await shot("t13_dash_over")
+			get_tree().change_scene_to_file("res://scenes/MagnetVortex.tscn")
+			await wait(1.0)
+			await shot("t14_vortex_howto")
+			await tap(Vector2(240, 600))
+			await wait(0.4)
+			await tap_button("II")
+			await wait(0.4)
+			await shot("t15_vortex_pause")
+			await tap_button("II") if false else gm().hud.toggle_pause()
+			await wait(0.3)
+			gm().time_left = 0.2
+			await wait(1.8)
+			await shot("t16_vortex_over")
+			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+			await wait(0.6)
+			gm()._show_level_select(gm().get_node("UI"))
+			await wait(0.5)
+			await shot("t17_levels")
 		"vortex_short":
 			# 15 sn dikey tanıtım: Magnet Vortex oynanışı + başlık + kapanış kartı (Movie Maker ile kaydedilir)
 			seed_save(12, 100, false)
@@ -522,7 +615,7 @@ func _run() -> void:
 			# Telefondaki gerçek yol: menü → ARCADE → PLAY (dokunuş) → oyun → duraklat → MAIN MENU → reklamla oyna → sonuç → MENU
 			seed_save(3, 80, false)
 			get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
-			await wait(1.0)
+			await wait(1.8)   # pencere açılırken gelen ilk dokunuş bazen kayboluyor
 			await tap_node("Arcade_dash")
 			await wait(1.4)
 			print("DBG flow scene=", get_tree().current_scene.name, " overlay_a=", LevelTransition.overlay.color.a, " trans=", LevelTransition.is_transitioning)

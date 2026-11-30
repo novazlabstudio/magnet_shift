@@ -122,7 +122,7 @@ func _finish_rewarded(ad: RewardedAd, state: Dictionary, on_result: Callable, ea
 	if earned:
 		# 1.3: sonuna kadar izlenen her ödüllü reklam, asıl ödülün yanında +10 coin verir
 		Progress.add_coins(AD_BONUS_COINS, "AdBonus")
-		Progress.toast("🎬", "THANKS FOR WATCHING", "+%d COINS" % AD_BONUS_COINS)
+		Progress.toast("🎬", "THANKS FOR WATCHING", Lang.t("+%d COINS") % AD_BONUS_COINS)
 	on_result.call(earned)
 
 func _detach_rewarded(ad: RewardedAd) -> void:

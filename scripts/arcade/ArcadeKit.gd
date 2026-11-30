@@ -21,23 +21,23 @@ static func unlocked() -> bool:
 	f.close()
 	return v >= 2
 
-static func play_label(_mode: String = "") -> String:
+static func play_label(_mode: String = "", again: bool = false) -> String:
 	var free = Progress.arcade_free_left()
 	if free > 0:
-		return "▶ PLAY  ·  %d FREE" % free
+		return Lang.t("↻ PLAY AGAIN  ·  %d FREE" if again else "▶ PLAY  ·  %d FREE") % free
 	var c = Progress.arcade_credits()
 	if c > 0:
-		return "▶ PLAY  ·  %d LEFT" % c
-	return "🎬 WATCH AD  ·  +%d PLAYS" % Progress.ARCADE_AD_PLAYS
+		return Lang.t("↻ PLAY AGAIN  ·  %d LEFT" if again else "▶ PLAY  ·  %d LEFT") % c
+	return Lang.t("🎬 WATCH AD  ·  +%d PLAYS") % Progress.ARCADE_AD_PLAYS
 
 static func sub_label(_mode: String = "") -> String:
 	var free = Progress.arcade_free_left()
 	if free > 0:
-		return "%d free play%s left today · shared by both games" % [free, "" if free == 1 else "s"]
+		return Lang.t("%d free play%s left today · shared by both games") % [free, Lang.plural(free)]
 	var c = Progress.arcade_credits()
 	if c > 0:
-		return "%d play%s left · then 1 ad = %d more" % [c, "" if c == 1 else "s", Progress.ARCADE_AD_PLAYS]
-	return "Watch 1 ad to get %d plays · free plays return tomorrow" % Progress.ARCADE_AD_PLAYS
+		return Lang.t("%d play%s left · then 1 ad = %d more") % [c, Lang.plural(c), Progress.ARCADE_AD_PLAYS]
+	return Lang.t("Watch 1 ad to get %d plays · free plays return tomorrow") % Progress.ARCADE_AD_PLAYS
 
 # Hak varsa harcar ve sahneyi açar; yoksa reklam gösterir: izlenirse +3 hak, biri hemen kullanılır.
 # done(started: bool) isteğe bağlı: reklam hazır değilse ya da izlenmezse false

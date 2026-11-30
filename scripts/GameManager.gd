@@ -808,7 +808,7 @@ func _setup_ui():
 	var emoji = level_emojis[level_number - 1] if level_number <= 20 else "🎮"
 	lvl_lbl.text = "%s LVL %d" % [emoji, level_number]
 	if RunMode.mode == "endless":
-		lvl_lbl.text = "♾️ STAGE %d" % RunMode.stage
+		lvl_lbl.text = Lang.t("♾️ STAGE %d") % RunMode.stage
 	elif RunMode.mode == "daily":
 		lvl_lbl.text = "📅 DAILY"
 	lvl_lbl.size = Vector2(118, 34)
@@ -1149,12 +1149,12 @@ func _update_tutorial():
 	var to_exit = target == _exit_magnet()
 	var marker = indicators.marker_pos_for(target) if indicators else null
 	if marker != null:
-		var t = "Magnet above! TAP THE ARROW" + (" to reach the EXIT 🚪" if to_exit and active else "")
+		var t = Lang.t("Magnet above! TAP THE ARROW") + (Lang.t(" to reach the EXIT 🚪") if to_exit and active else "")
 		tutorial.set_state(t, true, marker)
 		return
-	var txt = "TAP & HOLD the magnet to fly to it"
+	var txt = Lang.t("TAP & HOLD the magnet to fly to it")
 	if active:
-		txt = "Now HOLD THIS ONE to reach the EXIT 🚪" if to_exit else "Now TAP & HOLD the next magnet"
+		txt = Lang.t("Now HOLD THIS ONE to reach the EXIT 🚪") if to_exit else Lang.t("Now TAP & HOLD the next magnet")
 	tutorial.set_state(txt, true, get_canvas_transform() * target.global_position)
 
 func _get_sci_panel_script(accent: Color, w: float, h: float) -> GDScript:
@@ -1389,7 +1389,7 @@ func _play_level_intro() -> void:
 	box.pivot_offset = Vector2(240, 40)
 	ui.add_child(box)
 	var title = Label.new()
-	title.text = "LEVEL %d" % level_number if not RunMode.is_active() else RunMode.title()
+	title.text = Lang.t("LEVEL %d") % level_number if not RunMode.is_active() else RunMode.title()
 	if RunMode.mode == "daily":
 		title.add_theme_font_size_override("font_size", 34)
 	title.position = Vector2(0, 0)
@@ -1688,25 +1688,25 @@ func _show_result(success: bool, is_new_record: bool = false, stars: int = 0):
 	var sub_lbl = panel.get_node_or_null("SubLabel")
 	if sub_lbl:
 		if success:
-			sub_lbl.text = "💰 %d / %d coins" % [coins_collected, total_coins]
+			sub_lbl.text = Lang.t("💰 %d / %d coins") % [coins_collected, total_coins]
 			if _elapsed_ms > 0:
 				sub_lbl.text += "   ⏱ " + Progress.format_time(_elapsed_ms)
 			if _level_points > 0:
-				sub_lbl.text += "   🏆 +%d PTS" % _level_points
+				sub_lbl.text += Lang.t("   🏆 +%d PTS") % _level_points
 		else:
 			if player and player.death_cause == "guard" and level_number >= GuardVisual.FIRST_GUARD_LEVEL:
-				sub_lbl.text = "%s got you! (%d ❤️)" % [GuardVisual.TIERS[GuardVisual.tier_for_level(level_number)]["name"], lives]
+				sub_lbl.text = Lang.t("%s got you! (%d ❤️)") % [GuardVisual.TIERS[GuardVisual.tier_for_level(level_number)]["name"], lives]
 			else:
-				sub_lbl.text = "better luck next time... (%d ❤️)" % lives
+				sub_lbl.text = Lang.t("better luck next time... (%d ❤️)") % lives
 			sub_lbl.add_theme_color_override("font_color", Color(0.7, 0.4, 0.4, 0.8))
 	var total_sub = panel.get_node_or_null("TotalSub")
 	if total_sub:
-		total_sub.text = "🏆 Total: %d coins" % total_score
+		total_sub.text = Lang.t("🏆 Total: %d coins") % total_score
 		if success and _elapsed_ms > 0:
 			if _new_best_time:
-				total_sub.text += "  ·  ⚡ NEW BEST TIME"
+				total_sub.text += Lang.t("  ·  ⚡ NEW BEST TIME")
 			else:
-				total_sub.text += "  ·  best " + Progress.format_time(Progress.best_time(level_number))
+				total_sub.text += Lang.t("  ·  best %s") % Progress.format_time(Progress.best_time(level_number))
 	if is_new_record:
 		var record_lbl = Label.new()
 		record_lbl.text = "🥇 NEW RECORD!"
@@ -1741,7 +1741,7 @@ func _show_result(success: bool, is_new_record: bool = false, stars: int = 0):
 	var restart_btn: Button = panel.get_node_or_null("RestartBtn")
 	if restart_btn:
 		if success and coins_collected > 0:
-			_rebind(restart_btn, "🎬  DOUBLE COINS  +%d 💰" % coins_collected, func(): _offer_double_coins(restart_btn))
+			_rebind(restart_btn, Lang.t("🎬  DOUBLE COINS  +%d 💰") % coins_collected, func(): _offer_double_coins(restart_btn))
 			restart_btn.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
 		elif not success and _fail_count >= 3 and next_level_path != "":
 			_rebind(restart_btn, "🎬  STUCK? SKIP THIS LEVEL", func(): _offer_skip_level(restart_btn))
@@ -1764,7 +1764,7 @@ func _offer_double_coins(btn: Button) -> void:
 		if earned:
 			_bonus_done = true
 			Progress.add_coins(coins_collected, "DoubleCoins")
-			btn.text = "✓  +%d COINS ADDED" % coins_collected
+			btn.text = Lang.t("✓  +%d COINS ADDED") % coins_collected
 			SoundManager.play_sfx("trophy", -6.0)
 		else:
 			btn.disabled = false
@@ -1795,9 +1795,9 @@ func _on_mode_complete() -> void:
 		Progress.on_endless_stage(cleared)
 		Progress._mark_day()
 		AnalyticsManager.design_event("Endless:Clear:Stage%02d" % min(cleared, 99))
-		_present_panel(true, "STAGE %d CLEAR" % cleared,
-			"💰 %d coins this run   ⏱ %s" % [total_score, Progress.format_time(_elapsed_ms)],
-			"♾️ Best: stage %d" % max(best_before, cleared) + ("  ·  NEW!" if cleared > best_before else ""),
+		_present_panel(true, Lang.t("STAGE %d CLEAR") % cleared,
+			Lang.t("💰 %d coins this run   ⏱ %s") % [total_score, Progress.format_time(_elapsed_ms)],
+			Lang.t("♾️ Best: stage %d") % max(best_before, cleared) + (Lang.t("  ·  NEW!") if cleared > best_before else ""),
 			{"next": ["NEXT ▶", func():
 				RunMode.stage += 1
 				LevelTransition.flash_and_load(RunMode.ENDLESS_SCENE)]})
@@ -1805,11 +1805,11 @@ func _on_mode_complete() -> void:
 		var res = Progress.on_daily_challenge_clear(_elapsed_ms)
 		AnalyticsManager.design_event("DailyChallenge:Clear", _elapsed_ms / 1000.0)
 		var best = Progress.daily_challenge_state()["best_ms"]
-		var total = "Today's best: %s" % Progress.format_time(best)
+		var total = Lang.t("Today's best: %s") % Progress.format_time(best)
 		if int(res["reward"]) > 0:
 			total += "   +%d 💰" % int(res["reward"])
 		_present_panel(true, "DAILY CLEAR",
-			"⏱ %s%s" % [Progress.format_time(_elapsed_ms), "   ⚡ NEW BEST" if res["new_best"] else ""],
+			"⏱ %s%s" % [Progress.format_time(_elapsed_ms), Lang.t("   ⚡ NEW BEST") if res["new_best"] else ""],
 			total, {"retry": ["🔁 FASTER", _on_retry],
 				"next": null})
 
@@ -1818,7 +1818,7 @@ func _on_mode_death() -> void:
 	if RunMode.mode == "daily":
 		AnalyticsManager.design_event("DailyChallenge:Fail")
 		await get_tree().create_timer(0.35).timeout
-		_present_panel(false, fail_text, "One more try?", "Today's best: %s" % (
+		_present_panel(false, fail_text, "One more try?", Lang.t("Today's best: %s") % (
 			Progress.format_time(Progress.daily_challenge_state()["best_ms"]) if Progress.daily_challenge_state()["best_ms"] > 0 else "—"),
 			{"retry": ["🔁 RETRY", _on_retry]})
 		return
@@ -1829,7 +1829,7 @@ func _on_mode_death() -> void:
 	AnalyticsManager.design_event("Endless:Fail:Stage%02d" % min(RunMode.stage, 99))
 	await get_tree().create_timer(0.35).timeout
 	if lives > 0:
-		_present_panel(false, fail_text, "%d ❤️ left" % lives, "♾️ Stage %d" % RunMode.stage,
+		_present_panel(false, fail_text, Lang.t("%d ❤️ left") % lives, Lang.t("♾️ Stage %d") % RunMode.stage,
 			{"retry": ["🔁 RETRY", _on_retry]})
 		return
 	var cleared = RunMode.stage - 1
@@ -1844,8 +1844,8 @@ func _on_mode_death() -> void:
 					RunMode.hearts = 1
 					AnalyticsManager.design_event("Endless:Continue")
 					LevelTransition.flash_and_load(RunMode.ENDLESS_SCENE))]
-	_present_panel(false, "ENDLESS OVER", "Cleared %d stages   💰 %d" % [cleared, total_score],
-		"♾️ Best: stage %d" % best + ("  ·  NEW RECORD!" if cleared >= best and cleared > 0 else ""), slots)
+	_present_panel(false, "ENDLESS OVER", Lang.t("Cleared %d stages   💰 %d") % [cleared, total_score],
+		Lang.t("♾️ Best: stage %d") % best + (Lang.t("  ·  NEW RECORD!") if cleared >= best and cleared > 0 else ""), slots)
 
 # Sonuç panelini mod için doldurur. slots: "retry" / "next" / "restart" → [yazı, Callable] ya da yok (gizli)
 func _present_panel(success: bool, status: String, sub: String, total: String, slots: Dictionary) -> void:
@@ -2050,7 +2050,7 @@ func _show_game_over(is_new_record: bool = false):
 		rtween.tween_property(rec_lbl, "scale", Vector2(1.0, 1.0), 0.1)
 
 	var sub = Label.new()
-	sub.text = "🏆 Score: %d coins  |  Level %d" % [total_score, level_number]
+	sub.text = Lang.t("🏆 Score: %d coins  |  Level %d") % [total_score, level_number]
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position.y = 210
@@ -2101,7 +2101,7 @@ func _show_game_over(is_new_record: bool = false):
 		score_lbl.add_theme_color_override("font_color", row_color)
 		panel.add_child(score_lbl)
 		var lvl_lbl2 = Label.new()
-		lvl_lbl2.text = "Lvl %d" % e["level"]
+		lvl_lbl2.text = Lang.t("Lvl %d") % e["level"]
 		lvl_lbl2.position = Vector2(248, row_y)
 		lvl_lbl2.size = Vector2(60, 28)
 		lvl_lbl2.add_theme_font_size_override("font_size", 14)
@@ -2154,7 +2154,7 @@ func _show_game_over(is_new_record: bool = false):
 	var price = Progress.CONTINUE_COIN_PRICE
 	if Progress.wallet() >= price:
 		var coin_btn = Button.new()
-		coin_btn.text = "or use 💰 %d coins  (you have %d)" % [price, Progress.wallet()]
+		coin_btn.text = Lang.t("or use 💰 %d coins  (you have %d)") % [price, Progress.wallet()]
 		coin_btn.size = Vector2(300, 30)
 		coin_btn.position = Vector2(90, btn_y + 70)
 		coin_btn.flat = true
@@ -2173,9 +2173,9 @@ func _show_game_over(is_new_record: bool = false):
 	if Progress.wallet() >= price:
 		ad_hint.visible = false
 	if total_score > 0:
-		ad_hint.text = "Watch an ad · keep your %d coins" % total_score
+		ad_hint.text = Lang.t("Watch an ad · keep your %d coins") % total_score
 	else:
-		ad_hint.text = "Watch an ad · continue from Lvl %d" % level_number
+		ad_hint.text = Lang.t("Watch an ad · continue from Lvl %d") % level_number
 	ad_hint.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	ad_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ad_hint.position.y = btn_y + 72

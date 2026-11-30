@@ -75,6 +75,7 @@ func _build() -> void:
 	title.add_theme_constant_override("shadow_outline_size", 8)
 	_profile = _label("", Vector2(20, 52 + _top), Vector2(440, 22), 12, Color(0.75, 0.82, 1.0), 1)
 	_profile.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_profile.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_profile.clip_text = true
 	var x := 15.0
 	for t in BOARD_TABS:
@@ -174,7 +175,7 @@ func _select(b: String, p: String) -> void:
 func _show_data(d: Dictionary) -> void:
 	_status.text = ""
 	var rw = d.get("rewards", [0, 0, 0])
-	_info.text = "⏳ %s left   ·   Top 3 win 💰 %d / %d / %d" % [_fmt_duration(int(d.get("ends_in", 0))), int(rw[0]), int(rw[1]), int(rw[2])]
+	_info.text = Lang.t("⏳ %s left   ·   Top 3 win 💰 %d / %d / %d") % [_fmt_duration(int(d.get("ends_in", 0))), int(rw[0]), int(rw[1]), int(rw[2])]
 	var entries: Array = d.get("entries", [])
 	if entries.is_empty():
 		_show_status(_empty_hint(), false)
@@ -232,9 +233,10 @@ func _row(e: Dictionary, pos: Vector2, pinned: bool = false) -> Control:
 	rk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rk.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	rk.reparent(p, false)
-	var nm = ("YOU · " if pinned else "") + str(e.get("name", ""))
+	var nm = (Lang.t("YOU · %s") % str(e.get("name", ""))) if pinned else str(e.get("name", ""))
 	var name_lbl = _label(nm, Vector2(62, 0), Vector2(240, 42), 14, Color(0.55, 0.95, 1.0) if me else Color(0.92, 0.94, 1.0), 1)
 	name_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # oyuncu adı çevrilmesin
 	name_lbl.clip_text = true
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.reparent(p, false)
@@ -246,7 +248,7 @@ func _row(e: Dictionary, pos: Vector2, pinned: bool = false) -> Control:
 
 static func fmt_value(b: String, v: int) -> String:
 	match b:
-		"campaign": return _thousands(v) + " pts"
+		"campaign": return Lang.t("%s pts") % _thousands(v)
 		"dash": return _thousands(v) + " m"
 	return _thousands(v)
 
@@ -260,10 +262,10 @@ static func _thousands(v: int) -> String:
 
 static func _fmt_duration(sec: int) -> String:
 	if sec >= 86400:
-		return "%dd %dh" % [sec / 86400, (sec % 86400) / 3600]
+		return Lang.t("%dd %dh") % [sec / 86400, (sec % 86400) / 3600]
 	if sec >= 3600:
-		return "%dh %dm" % [sec / 3600, (sec % 3600) / 60]
-	return "%dm" % max(1, sec / 60)
+		return Lang.t("%dh %dm") % [sec / 3600, (sec % 3600) / 60]
+	return Lang.t("%dm") % max(1, sec / 60)
 
 # ── Küçük yardımcılar ───────────────────────────────────────────────────────
 func _label(text: String, pos: Vector2, sz: Vector2, fs: int, col: Color, spacing: int) -> Label:

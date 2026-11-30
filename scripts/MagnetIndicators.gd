@@ -81,7 +81,7 @@ func _draw() -> void:
 		_draw_arrow(p, mk["up"], pulse)
 		if show_tap_text:
 			var ty = p.y + RADIUS + 22.0 if mk["up"] else p.y - RADIUS - 10.0
-			draw_string(ThemeDB.fallback_font, Vector2(p.x - 30.0, ty), "TAP", HORIZONTAL_ALIGNMENT_CENTER, 60.0, 15, Color(1, 1, 1, 0.75 + 0.25 * pulse))
+			draw_string(ThemeDB.fallback_font, Vector2(p.x - 30.0, ty), Lang.t("TAP"), HORIZONTAL_ALIGNMENT_CENTER, 60.0, 15, Color(1, 1, 1, 0.75 + 0.25 * pulse))
 
 func _draw_arrow(p: Vector2, up: bool, pulse: float) -> void:
 	var dir = -1.0 if up else 1.0

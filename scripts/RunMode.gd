@@ -74,7 +74,7 @@ func base_level() -> int:
 	return clamp(4 + stage * 2 + r.randi_range(-1, 1), 4, 50)
 
 func title() -> String:
-	return "DAILY CHALLENGE" if mode == "daily" else "STAGE %d" % stage
+	return "DAILY CHALLENGE" if mode == "daily" else Lang.t("STAGE %d") % stage
 
 # GameManager.get_level_data bunu çağırır: levels = tüm el yapımı level sözlüğü
 func remix(levels: Dictionary, base_num: int) -> Dictionary:

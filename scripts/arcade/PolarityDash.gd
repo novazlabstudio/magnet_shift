@@ -80,7 +80,7 @@ func _ready() -> void:
 	hud = ArcadeHUD.new().setup("dash")
 	add_child(hud)
 	hud.set_main("0 m")
-	hud.set_sub("BEST %d m" % best if best > 0 else "POLARITY DASH")
+	hud.set_sub(Lang.t("BEST %d m") % best if best > 0 else "POLARITY DASH")
 	hud.set_right("💰 0")
 	hud.show_intro()
 	AnalyticsManager.design_event("Arcade:Dash:Open")
@@ -314,7 +314,7 @@ func _show_result() -> void:
 	hud.show_result({
 		"title": "RUN OVER", "value": "%d m" % m,
 		"best": "%d m" % max(best, m), "new_best": nb and m > 0,
-		"coins": coins, "extra": "%d gates" % gates,
+		"coins": coins, "extra": Lang.t("%d gates") % gates,
 		"can_continue": not continued and m >= 20, "on_continue": _continue,
 	})
 	# Sonuç her ölümde kaydedilir; devam edilirse daha uzun mesafe yeni sonuç olarak gönderilir.
@@ -396,7 +396,7 @@ func _draw() -> void:
 		if bx > -10 and bx < 490:
 			for yy in range(int(top_y), int(bot_y), 14):
 				draw_line(Vector2(bx, yy), Vector2(bx, yy + 7), Color(1.0, 0.85, 0.3, 0.7), 2.0)
-			draw_string(ThemeDB.fallback_font, Vector2(bx + 4, top_y + 14), "BEST", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.85, 0.3, 0.9))
+			draw_string(ThemeDB.fallback_font, Vector2(bx + 4, top_y + 14), Lang.t("BEST"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.85, 0.3, 0.9))
 	for c in coin_list:
 		if c["got"]:
 			continue

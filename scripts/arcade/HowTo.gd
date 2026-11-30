@@ -47,7 +47,7 @@ static func card(mode: String) -> Panel:
 	sb.shadow_color = Color(col.r, col.g, col.b, 0.3)
 	sb.shadow_size = 16
 	p.add_theme_stylebox_override("panel", sb)
-	var t = _label("%s  HOW TO PLAY" % ArcadeKit.ICONS[mode], Vector2(0, 14), Vector2(440, 30), 19, col.lightened(0.3), 4)
+	var t = _label(Lang.t("%s  HOW TO PLAY") % ArcadeKit.ICONS[mode], Vector2(0, 14), Vector2(440, 30), 19, col.lightened(0.3), 4)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	p.add_child(t)
 	var sub = _label(ArcadeKit.TITLES[mode], Vector2(0, 40), Vector2(440, 16), 10, Color(0.65, 0.7, 0.9), 3)

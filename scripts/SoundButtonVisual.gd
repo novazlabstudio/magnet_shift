@@ -54,7 +54,7 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if style == "menu":
 		var font = UIFont.title(1)
-		var txt = "SOUND" if is_on else "MUTED"
+		var txt = Lang.t("SOUND") if is_on else Lang.t("MUTED")
 		draw_string(font, Vector2(0, 46), txt, HORIZONTAL_ALIGNMENT_CENTER, 84, 11, accent.lightened(0.15))
 
 # ── Çerçeveler ────────────────────────────────────────────────────────────────

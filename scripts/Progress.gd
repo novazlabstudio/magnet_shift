@@ -78,6 +78,7 @@ var data: Dictionary = {
 	"notif_asked": false,
 	"stats_purchases": 0,
 	"magnets_seen": [],
+	"lang": "",
 	"arcade_day": "", "arcade_free_used": 0, "arcade_credits": 0, "dash_best": 0, "vortex_best": 0, "arcade_seen": false,
 }
 
@@ -95,6 +96,10 @@ func _ready() -> void:
 # ── Kayıt ────────────────────────────────────────────────────────────────────
 func _load() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
+		# yeni kurulum: dil telefonun diline göre (tr → Türkçe, diğerleri İngilizce)
+		data["lang"] = Lang.detect()
+		Lang.set_language(data["lang"])
+		AnalyticsManager.design_event("Lang:Init:%s" % data["lang"])
 		return
 	var f = FileAccess.open(SAVE_PATH, FileAccess.READ)
 	if f:
@@ -103,6 +108,11 @@ func _load() -> void:
 		if d is Dictionary:
 			for k in d:
 				data[k] = d[k]
+	# 1.4.1: dil seçimi. Bu sürümden önce yüklemiş oyuncular İngilizce devam eder (Ayarlar'dan değiştirebilir)
+	if str(data.get("lang", "")) == "":
+		data["lang"] = "en"
+		_save()
+	Lang.set_language(str(data["lang"]))
 	# 1.3: cüzdan ilk kez açılırken o ana kadar toplanan tüm coin'ler hediye edilir
 	if not bool(data["wallet_init"]):
 		data["wallet"] = int(data["coins_total"])
@@ -433,7 +443,7 @@ func _mark_day() -> void:
 	var bonus = int(STREAK_BONUS.get(int(data["streak"]), 0))
 	if bonus > 0:
 		add_coins(bonus, "Streak")
-		toast("🔥", "%d-DAY STREAK BONUS" % int(data["streak"]), "+%d COINS" % bonus)
+		toast("🔥", Lang.t("%d-DAY STREAK BONUS") % int(data["streak"]), Lang.t("+%d COINS") % bonus)
 
 # {"count": seri, "today": bugün oynandı mı, "alive": seri hâlâ sürüyor mu (bugün ya da dün oynandı)}
 func streak_info() -> Dictionary:

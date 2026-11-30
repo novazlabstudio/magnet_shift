@@ -1,7 +1,13 @@
 # Magnet Shift — Proje Notları
 
 ## Genel Kurallar
-- Oyun içi/UI metinleri (buton, label, mesaj) **her zaman İngilizce** yazılır, sohbet Türkçe olsa bile. Mevcut kod bu şekilde: "GAME OVER", "MAIN MENU", "TRY AGAIN" vb.
+- Oyun içi/UI metinleri kodda **İngilizce** yazılır (kaynak dil); 1.4.1'den beri Türkçe desteği var: çeviriler `scripts/lang_tr.gd` (anahtar = İngilizce metnin birebir aynısı), dil yöneticisi `Lang` autoload'u.
+  - Düz metin Label/Button'a yazılırsa otomatik çevrilir. `%d/%s` içeren, `+` ile birleştirilen ya da `draw_string` ile çizilen metinler kodda `Lang.t("...")` ile sarılmalı. İngilizce çoğul eki için `Lang.plural(n, "S")`.
+  - Yeni metin eklerken `lang_tr.gd`'ye Türkçesini de ekle (yer tutucu SIRASI aynı kalmalı). Oyuncu adı gibi kullanıcı metinlerinde `auto_translate_mode = DISABLED`.
+  - Özel adlar çevrilmez: Magnet Shift, Polarity Dash, Magnet Vortex, kahraman ve bekçi adları.
+  - Dil: yeni kurulumda telefonun dili (tr → Türkçe), 1.4.1'den önce yüklemiş olanlar İngilizce; Ayarlar → DİL. Kayıt `Progress.data["lang"]`.
+  - Font: `fonts/MagnetDisplay-Bold.ttf` = Orbitron + ğ Ğ ş Ş İ (`tools/fonts/build_magnet_display.py`; Orbitron adı lisansta korumalı, o yüzden farklı ad).
+  - Test: `MS_LANG=tr ./tools/test_harness/shoot.sh tour` → Türkçe ekran turu (taşma kontrolü).
 - Android paket adı: `com.novazlabstudio.magnetshift` (kişisel isim yerine stüdyo markası "novazlabstudio" kullanılıyor — Gmail hesabıyla tutarlı). İleride yazılacak diğer oyunlarda da aynı prefix: `com.novazlabstudio.<oyunadi>`.
 
 ## AdMob Entegrasyonu (2026-09-28 tamamlandı)
@@ -47,7 +53,7 @@ GDScript'te (Godot 4) aynı fonksiyon içindeki iki ayrı lambda, dışarıdaki 
 
 ## Sürüm
 - Proje Godot 4.6 ile kaydedilmiş (`config/features` 4.6, sahnelerde `unique_id`). Mac'te `/Applications/Godot 4.6.app` (4.6.3 + şablonlar) var; `/Applications/Godot.app` 4.4.1 diğer oyunlar için, Magnet Shift'i onunla açma.
-- Play Console'a her yüklemede `export_presets.cfg` → `version/code` artırılmalı (1.0.0=1, 1.0.1=2, 1.0.2=3, 1.1.0=4, 1.2.0=5, 1.2.1=7 (code 6 yüklendi ama manifest uyarısıyla kullanılmadı), 1.3.0=8, 1.4.0=9 (2026-11-30 yayında; 1.3.1 hiç yüklenmedi); sıradaki 10).
+- Play Console'a her yüklemede `export_presets.cfg` → `version/code` artırılmalı (1.0.0=1, 1.0.1=2, 1.0.2=3, 1.1.0=4, 1.2.0=5, 1.2.1=7 (code 6 yüklendi ama manifest uyarısıyla kullanılmadı), 1.3.0=8, 1.4.0=9 (2026-11-30 yayında; 1.3.1 hiç yüklenmedi), 1.4.1=10 (Türkçe)).
 - Release keystore ve export parolaları sadece Windows PC'de; ayrıntı ve derleme komutları PROGRESS.md bölüm 5.
 
 ## Analitik

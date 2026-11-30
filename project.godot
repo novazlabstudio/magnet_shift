@@ -25,13 +25,14 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="Magnet Shift"
 config/description="A magnetic puzzle-action game"
-config/version="1.4.0"
+config/version="1.4.1"
 run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
 config/icon="res://icons/icon_512.png"
 
 [autoload]
 
+Lang="*res://scripts/Lang.gd"
 AdManager="*res://scripts/AdManager.gd"
 SoundManager="*res://scripts/SoundManager.gd"
 LevelTransition="*res://scripts/LevelTransition.gd"

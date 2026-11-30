@@ -66,9 +66,9 @@ func _ready() -> void:
 		y += 62.0
 		i += 1
 	if results.size() > MAX_ROWS:
-		_lbl(card, "+%d more" % (results.size() - MAX_ROWS), Vector2(0, y - 6), Vector2(432, 16), 10, Color(0.6, 0.65, 0.85), 1, true)
+		_lbl(card, Lang.t("+%d more") % (results.size() - MAX_ROWS), Vector2(0, y - 6), Vector2(432, 16), 10, Color(0.6, 0.65, 0.85), 1, true)
 	# toplam coin
-	var total = _lbl(card, ("💰 +%d COINS" % coins) if coins > 0 else "Play today to climb the new boards!", Vector2(0, y + 6), Vector2(432, 34),
+	var total = _lbl(card, (Lang.t("💰 +%d COINS") % coins) if coins > 0 else "Play today to climb the new boards!", Vector2(0, y + 6), Vector2(432, 34),
 		24 if coins > 0 else 13, Color(1.0, 0.85, 0.3) if coins > 0 else Color(0.8, 0.85, 1.0), 2, true)
 	if coins > 0:
 		var cnt = {"v": 0.0}
@@ -76,14 +76,14 @@ func _ready() -> void:
 		tw.tween_interval(0.35)
 		tw.tween_method(func(v: float):
 			cnt["v"] = v
-			total.text = "💰 +%d COINS" % int(round(v)), 0.0, float(coins), 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+			total.text = Lang.t("💰 +%d COINS") % int(round(v)), 0.0, float(coins), 0.9).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 		SoundManager.play_sfx("trophy", -3.0)
 	# butonlar
 	var first_board = str(rows[0].get("board", "campaign")) if not rows.is_empty() else "campaign"
 	_btn(card, "🏆 VIEW BOARD", Vector2(24, y + 52), Vector2(184, 48), Color(1.0, 0.8, 0.3), func():
 		_close()
 		OnlineBoard.open(get_parent(), first_board))
-	_btn(card, "✔ AWESOME!" if coins > 0 else "✔ OK", Vector2(224, y + 52), Vector2(184, 48), Color(0.4, 1.0, 0.6), _close)
+	_btn(card, Lang.t("✔ AWESOME!") if coins > 0 else "✔ OK", Vector2(224, y + 52), Vector2(184, 48), Color(0.4, 1.0, 0.6), _close)
 	card.pivot_offset = card.size * 0.5
 	card.scale = Vector2(0.85, 0.85)
 	card.modulate.a = 0.0
@@ -114,7 +114,7 @@ func _row(card: Control, r: Dictionary, y: float, idx: int) -> void:
 	var rank_txt = ("%s " % medals[medal] if medal != "" else "") + "#%d" % int(r.get("rank", 0))
 	_lbl(p, rank_txt, Vector2(230, 4), Vector2(156, 26), 18, Color(1.0, 0.85, 0.3) if medal != "" else Color(1, 1, 1), 1, false).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	var c = int(r.get("coins", 0))
-	_lbl(p, ("+%d 💰" % c) if c > 0 else "of %d players" % int(r.get("total", 0)), Vector2(230, 30), Vector2(156, 18), 11,
+	_lbl(p, ("+%d 💰" % c) if c > 0 else Lang.t("of %d players") % int(r.get("total", 0)), Vector2(230, 30), Vector2(156, 18), 11,
 		Color(1.0, 0.85, 0.3) if c > 0 else Color(0.6, 0.65, 0.85), 1, false).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	p.modulate.a = 0.0
 	p.create_tween().tween_property(p, "modulate:a", 1.0, 0.25).set_delay(0.15 + idx * 0.08)
@@ -125,15 +125,15 @@ func _period_label(period: String, key: String) -> String:
 		"day":
 			var now = int(Time.get_unix_time_from_system()) + 3 * 3600
 			if key == Time.get_date_string_from_unix_time(now - 86400):
-				return "YESTERDAY"
+				return Lang.t("YESTERDAY")
 			var parts = key.split("-")
 			var months = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 			if parts.size() == 3:
-				return "%s %d" % [months[clampi(int(parts[1]) - 1, 0, 11)], int(parts[2])]
-			return "DAY"
-		"week": return "LAST WEEK"
-		"month": return "LAST MONTH"
-		_: return "LAST SEASON"
+				return "%s %d" % [Lang.t(months[clampi(int(parts[1]) - 1, 0, 11)]), int(parts[2])]
+			return Lang.t("DAY")
+		"week": return Lang.t("LAST WEEK")
+		"month": return Lang.t("LAST MONTH")
+		_: return Lang.t("LAST SEASON")
 
 func _close() -> void:
 	Online.ack_results(upto)

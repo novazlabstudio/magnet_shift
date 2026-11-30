@@ -122,7 +122,7 @@ func _dash_gate() -> void:
 	var y = -18.0 if red_now else 18.0
 	_hero(Vector2(-18, y), RED if red_now else BLUE)
 	if x < 14 and x > -26:
-		draw_string(ThemeDB.fallback_font, Vector2(-36, 38), "MATCH!", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.5, 1.0, 0.6))
+		draw_string(ThemeDB.fallback_font, Vector2(-36, 38), Lang.t("MATCH!"), HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color(0.5, 1.0, 0.6))
 
 func _dash_coins() -> void:
 	_rails()
@@ -202,7 +202,7 @@ func _vx_bomb() -> void:
 		draw_circle(Vector2(26, 26), 6 + f * 18, Color(1.0, 0.6, 0.15, 0.7 * (1.0 - f)))
 		draw_arc(Vector2(26, 26), 8 + f * 22, 0, TAU, 20, Color(1.0, 0.8, 0.3, 0.8 * (1.0 - f)), 2.0)
 	if cyc > 1.2 and cyc < 1.9:
-		draw_string(ThemeDB.fallback_font, Vector2(-36, 34), "LET GO!", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.5, 0.4))
+		draw_string(ThemeDB.fallback_font, Vector2(-36, 34), Lang.t("LET GO!"), HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color(1.0, 0.5, 0.4))
 	_finger(m + Vector2(0, 26), held)
 
 func _vx_clock() -> void:
@@ -213,4 +213,4 @@ func _vx_clock() -> void:
 	draw_line(c, c + Vector2(5, 0).rotated(_t * 0.3), Color(0.1, 0.2, 0.25), 2.0)
 	draw_rect(Rect2(c.x - 3, c.y - 20, 6, 4), Color(0.3, 0.95, 0.9))
 	var a = 0.5 + 0.5 * sin(_t * 4.0)
-	draw_string(ThemeDB.fallback_font, Vector2(-16, 32), "+5 s", HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.5, 1.0, 0.9, 0.5 + a * 0.5))
+	draw_string(ThemeDB.fallback_font, Vector2(-16, 32), Lang.t("+5 s"), HORIZONTAL_ALIGNMENT_LEFT, -1, 13, Color(0.5, 1.0, 0.9, 0.5 + a * 0.5))

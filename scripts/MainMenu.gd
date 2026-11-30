@@ -31,6 +31,7 @@ func _ready():
 			_show_results_when_free(list, upto, 0))
 
 var _results_shown := false
+static var _reopen_settings := false   # dil değişince menü yeniden kurulur; ayarlar tekrar açılsın
 
 # Günlük ödül / tanıtım penceresi açıksa kapanmasını bekler (en çok ~40 sn)
 func _show_results_when_free(list: Array, upto: String, tries: int) -> void:
@@ -55,8 +56,8 @@ func _on_online_rewards(rewards: Array) -> void:
 	var medals = ["🥇", "🥈", "🥉"]
 	for r in rewards:
 		var rank = clampi(int(r.get("rank", 1)), 1, 3)
-		Progress.toast(medals[rank - 1], "%s %s · #%d" % [periods.get(str(r.get("period")), ""), names.get(str(r.get("board")), ""), rank],
-			"+%d COINS" % int(r.get("coins", 0)))
+		Progress.toast(medals[rank - 1], Lang.t("%s %s · #%d") % [Lang.t(periods.get(str(r.get("period")), "")), Lang.t(names.get(str(r.get("board")), "")), rank],
+			Lang.t("+%d COINS") % int(r.get("coins", 0)))
 	SoundManager.play_sfx("trophy", -4.0)
 
 func _play_menu_music():
@@ -176,7 +177,7 @@ func _build():
 	var compact_top = ScreenUtil.viewport_height(self) < MENU_TALL_H
 	if streak["count"] >= 1:
 		var st_lbl = Label.new()
-		st_lbl.text = "🔥 %d-DAY STREAK" % streak["count"] + ("" if streak["today"] else "  ·  PLAY TODAY!")
+		st_lbl.text = Lang.t("🔥 %d-DAY STREAK") % streak["count"] + ("" if streak["today"] else Lang.t("  ·  PLAY TODAY!"))
 		st_lbl.position = Vector2(0, 356 if compact_top else 362)
 		st_lbl.size = Vector2(480, 22)
 		st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -272,7 +273,7 @@ func _build():
 			unlock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			unlock_lbl.add_theme_font_size_override("font_size", 11)
 			if HeroManager.is_ad_hero(i):
-				unlock_lbl.text = "🎬 %d/%d ADS" % [HeroManager.ads_watched(i), HeroManager.ads_required(i)]
+				unlock_lbl.text = Lang.t("🎬 %d/%d ADS") % [HeroManager.ads_watched(i), HeroManager.ads_required(i)]
 				unlock_lbl.add_theme_color_override("font_color", hero_colors[i].lightened(0.25))
 				# Dokunulabilir olduğunu belli etmek için kart çerçevesi kahramanın renginde
 				hframe.color = Color(hero_colors[i].r, hero_colors[i].g, hero_colors[i].b, 0.7)
@@ -393,7 +394,7 @@ func _build():
 	ui.add_child(play_btn)
 	if can_continue:
 		var lvl_tag = Label.new()
-		lvl_tag.text = "LEVEL %d" % max_lvl
+		lvl_tag.text = Lang.t("LEVEL %d") % max_lvl
 		lvl_tag.position = Vector2(90, play_y + 50)
 		lvl_tag.size = Vector2(292, 18)
 		lvl_tag.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -428,6 +429,10 @@ func _build():
 	for n in top_bar:
 		n.position.y += safe_top
 
+	if _reopen_settings:
+		_reopen_settings = false
+		_show_settings(ui)
+		return
 	# ── Onboarding (sadece ilk açılışta); sonraki açılışlarda günlük ödül ──
 	_show_onboarding_if_needed(ui)
 	if FileAccess.file_exists("user://onboarding_done.dat") and Progress.daily_reward_state()["available"]:
@@ -825,7 +830,7 @@ func _show_ad_unlock(ui: CanvasLayer, hid: int, accent: Color):
 	overlay.add_child(box_top)
 
 	var title = Label.new()
-	title.text = "%s UNLOCK %s" % [icon, hname]
+	title.text = Lang.t("%s UNLOCK %s") % [icon, hname]
 	title.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title.position.y = 206
@@ -843,7 +848,8 @@ func _show_ad_unlock(ui: CanvasLayer, hid: int, accent: Color):
 	overlay.add_child(preview)
 
 	var desc = Label.new()
-	desc.text = "%s\nWatch %d short ads to unlock %s forever!" % [blurb, required, hname]
+	desc.text = Lang.t("%s
+Watch %d short ads to unlock %s forever!") % [Lang.t(blurb), required, hname]
 	desc.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	desc.position.y = 390
@@ -907,7 +913,7 @@ func _show_ad_unlock(ui: CanvasLayer, hid: int, accent: Color):
 		for k in segments.size():
 			segments[k].color = accent if k < done else Color(0.25, 0.15, 0.15, 1.0)
 		prog_lbl.text = "%d / %d" % [done, required]
-		watch_btn.text = "🎬  WATCH AD  (%d/%d)" % [min(done + 1, required), required]
+		watch_btn.text = Lang.t("🎬  WATCH AD  (%d/%d)") % [min(done + 1, required), required]
 
 	watch_btn.pressed.connect(func():
 		if not AdManager.is_rewarded_ad_ready():
@@ -931,14 +937,14 @@ func _show_ad_unlock(ui: CanvasLayer, hid: int, accent: Color):
 			watch_btn.disabled = false
 			refresh.call()
 			if HeroManager.is_ad_hero_unlocked(hid):
-				status.text = "%s %s UNLOCKED!" % [icon, hname]
+				status.text = Lang.t("%s %s UNLOCKED!") % [icon, hname]
 				status.add_theme_color_override("font_color", Color(1.0, 0.8, 0.2))
 				watch_btn.visible = false
 				watch_bg.visible = false
 				get_tree().create_timer(1.3).timeout.connect(func(): get_tree().reload_current_scene())
 			elif earned:
 				var left = required - HeroManager.ads_watched(hid)
-				status.text = "Nice! %d more to go" % left
+				status.text = Lang.t("Nice! %d more to go") % left
 			else:
 				status.text = "Watch the whole ad to count it"
 		)
@@ -968,7 +974,7 @@ func _show_awards(ui: CanvasLayer):
 	overlay.add_child(title)
 	var sub = Label.new()
 	var best = int(Progress.data["best_streak"])
-	sub.text = "%d / %d UNLOCKED   ·   BEST STREAK %d DAY%s" % [Progress.unlocked_count(), Progress.AWARDS.size(), best, "" if best == 1 else "S"]
+	sub.text = Lang.t("%d / %d UNLOCKED   ·   BEST STREAK %d DAY%s") % [Progress.unlocked_count(), Progress.AWARDS.size(), best, Lang.plural(best, "S")]
 	sub.position = Vector2(0, 60 + top)
 	sub.size = Vector2(480, 20)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -1071,6 +1077,26 @@ func _show_settings(ui: CanvasLayer) -> void:
 		_on_sound_toggle()
 		snd_text.call())
 	y += 76.0
+	# Dil: seçince menü yeni dille yeniden kurulur, ayarlar açık kalır
+	y = _settings_section(overlay, "LANGUAGE", y)
+	var lx = 40.0
+	for lc in Lang.SUPPORTED:
+		var on = Lang.code == lc
+		var lb = _settings_button(overlay, Vector2(lx, y), Color(0.4, 1.0, 0.6) if on else Color(0.55, 0.6, 0.8),
+			("✓ " if on else "") + Lang.NAMES[lc], Callable())
+		lb.size = Vector2(194, 52)
+		lb.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		lb.pressed.connect(func():
+			if Lang.code == lc:
+				return
+			Progress.data["lang"] = lc
+			Progress._save()
+			Lang.set_language(lc)
+			AnalyticsManager.design_event("Lang:Set:%s" % lc)
+			_reopen_settings = true
+			_rebuild_menu())
+		lx += 206.0
+	y += 70.0
 	# Oyuncu adı (çevrimiçi sıralama)
 	y = _settings_section(overlay, "PLAYER NAME", y)
 	var name_lbl = Label.new()
@@ -1080,13 +1106,14 @@ func _show_settings(ui: CanvasLayer) -> void:
 	name_lbl.add_theme_font_override("font", UIFont.title(1))
 	name_lbl.add_theme_font_size_override("font_size", 18)
 	name_lbl.add_theme_color_override("font_color", Color(1, 1, 1))
+	name_lbl.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED   # oyuncu adı çevrilmesin
 	overlay.add_child(name_lbl)
 	var online = Online.active and Online.registered()
-	name_lbl.text = Online.player_name() if online else "Offline"
+	name_lbl.text = Online.player_name() if online else Lang.t("Offline")
 	var rn = _settings_button(overlay, Vector2(40, y + 34), Color(1.0, 0.8, 0.3), "", Callable())
 	var rn_text = func():
 		rn.text = "✏️  CHANGE NAME" if not Online.rename_needs_ad() else "🎬  CHANGE NAME (WATCH AD)"
-		name_lbl.text = Online.player_name() if Online.active and Online.registered() else "Offline"
+		name_lbl.text = Online.player_name() if Online.active and Online.registered() else Lang.t("Offline")
 	rn_text.call()
 	rn.visible = online
 	var hint = Label.new()
@@ -1197,7 +1224,7 @@ func _show_level_select(ui: CanvasLayer):
 	overlay.add_child(title)
 
 	var sub = Label.new()
-	sub.text = "Reached: Level %d / 50" % max_lvl
+	sub.text = Lang.t("Reached: Level %d / 50") % max_lvl
 	sub.set_anchors_preset(Control.PRESET_TOP_WIDE)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position.y = 46 + top
@@ -1906,7 +1933,7 @@ func _build_gift_pill(ui: CanvasLayer) -> Array:
 	var st = Progress.daily_reward_state()
 	var p = _pill(ui, Vector2(14, 78), 120, Color(0.4, 1.0, 0.55) if st["available"] else Color(0.5, 0.55, 0.75))
 	var lbl: Label = p[1]
-	lbl.text = "🎁 DAY %d" % st["day"] if st["available"] else "🎁 ✓"
+	lbl.text = Lang.t("🎁 DAY %d") % st["day"] if st["available"] else "🎁 ✓"
 	if st["available"]:
 		var tw = p[0].create_tween().set_loops()
 		tw.tween_property(p[0], "modulate", Color(1.3, 1.3, 1.3), 0.5)
@@ -1954,14 +1981,14 @@ func _build_mode_buttons(ui: CanvasLayer, y: float, max_lvl: int) -> void:
 	var unlocked = max_lvl >= 5
 	var best = int(Progress.data["endless_best"])
 	_mode_button(ui, Vector2(90, y), 146, Color(0.75, 0.5, 1.0), "♾️ ENDLESS",
-		("BEST: STAGE %d" % best if best > 0 else "NEW MAGNETS!") if unlocked else "REACH LVL 5", not unlocked,
+		(Lang.t("BEST: STAGE %d") % best if best > 0 else "NEW MAGNETS!") if unlocked else "REACH LVL 5", not unlocked,
 		func():
 			if unlocked:
 				RunMode.start_endless()
 			else:
 				_menu_toast("Reach Level 5 to unlock Endless"))
 	var dc = Progress.daily_challenge_state()
-	var dsub = "TODAY: " + Progress.format_time(dc["best_ms"]) if dc["best_ms"] > 0 else "+%d 💰 TODAY" % Progress.DAILY_CHALLENGE_REWARD
+	var dsub = Lang.t("TODAY: %s") % Progress.format_time(dc["best_ms"]) if dc["best_ms"] > 0 else Lang.t("+%d 💰 TODAY") % Progress.DAILY_CHALLENGE_REWARD
 	_mode_button(ui, Vector2(244, y), 146, Color(1.0, 0.7, 0.25), "📅 DAILY",
 		dsub if unlocked else "REACH LVL 5", not unlocked,
 		func():
@@ -2034,7 +2061,7 @@ func _arcade_button(ui: CanvasLayer, mode: String, pos: Vector2, sz: Vector2) ->
 	else:
 		var free = Progress.arcade_free_left()
 		var cr = Progress.arcade_credits()
-		sub.text = ("▶ %d FREE" % free) if free > 0 else (("▶ %d LEFT" % cr) if cr > 0 else "🎬 +%d PLAYS" % Progress.ARCADE_AD_PLAYS)
+		sub.text = (Lang.t("▶ %d FREE") % free) if free > 0 else ((Lang.t("▶ %d LEFT") % cr) if cr > 0 else Lang.t("🎬 +%d PLAYS") % Progress.ARCADE_AD_PLAYS)
 		sub.add_theme_color_override("font_color", Color(0.85, 0.95, 0.75) if free + cr > 0 else Color(1.0, 0.85, 0.4))
 	ui.add_child(sub)
 	if ok and not bool(Progress.data.get("arcade_seen", false)):
@@ -2171,7 +2198,7 @@ func _show_daily_reward(ui: CanvasLayer) -> void:
 	title.add_theme_color_override("font_color", Color(0.6, 1.0, 0.7))
 	box.add_child(title)
 	var sub = Label.new()
-	sub.text = "Come back every day. Day 7: big bonus + GOLDEN trail!" if not Progress.owns_trail("golden") else "Come back every day for bigger rewards!"
+	sub.text = Lang.t("Come back every day. Day 7: big bonus + GOLDEN trail!") if not Progress.owns_trail("golden") else "Come back every day for bigger rewards!"
 	sub.position = Vector2(0, 56)
 	sub.size = Vector2(432, 20)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2202,7 +2229,7 @@ func _show_daily_reward(ui: CanvasLayer) -> void:
 		tile.size = Vector2(tw_, 94)
 		box.add_child(tile)
 		var dl = Label.new()
-		dl.text = "DAY %d" % day
+		dl.text = Lang.t("DAY %d") % day
 		dl.position = Vector2(0, 6)
 		dl.size = Vector2(tw_, 18)
 		dl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2224,7 +2251,7 @@ func _show_daily_reward(ui: CanvasLayer) -> void:
 	var close_overlay = func(): overlay.queue_free()
 	if st["available"]:
 		var claim = Button.new()
-		claim.text = "CLAIM %d" % amount
+		claim.text = Lang.t("CLAIM %d") % amount
 		claim.position = Vector2(24, bot_y)
 		claim.size = Vector2(186, 56)
 		claim.focus_mode = Control.FOCUS_NONE
@@ -2232,7 +2259,7 @@ func _show_daily_reward(ui: CanvasLayer) -> void:
 		claim.add_theme_font_size_override("font_size", 17)
 		box.add_child(claim)
 		var dbl = Button.new()
-		dbl.text = "🎬 CLAIM x2 (%d)" % (amount * 2)
+		dbl.text = Lang.t("🎬 CLAIM x2 (%d)") % (amount * 2)
 		dbl.position = Vector2(222, bot_y)
 		dbl.size = Vector2(186, 56)
 		dbl.focus_mode = Control.FOCUS_NONE
@@ -2242,7 +2269,7 @@ func _show_daily_reward(ui: CanvasLayer) -> void:
 		box.add_child(dbl)
 		var done = func(got: int):
 			SoundManager.play_sfx("trophy", -4.0)
-			Progress.toast("🎁", "DAILY REWARD", "+%d COINS" % got)
+			Progress.toast("🎁", "DAILY REWARD", Lang.t("+%d COINS") % got)
 			overlay.queue_free()
 			_rebuild_menu()
 		claim.pressed.connect(func(): done.call(Progress.claim_daily_reward(1)))
@@ -2284,7 +2311,7 @@ func _show_shop(ui: CanvasLayer) -> void:
 	wallet_lbl.add_theme_font_override("font", UIFont.title(2))
 	wallet_lbl.add_theme_font_size_override("font_size", 16)
 	wallet_lbl.add_theme_color_override("font_color", Color(1.0, 0.85, 0.3))
-	wallet_lbl.text = "💰 %d COINS" % Progress.wallet()
+	wallet_lbl.text = Lang.t("💰 %d COINS") % Progress.wallet()
 	overlay.add_child(wallet_lbl)
 	var scroll = TouchScroll.new()
 	scroll.position = Vector2(0, 90 + top)
@@ -2358,7 +2385,7 @@ func _show_shop(ui: CanvasLayer) -> void:
 	root.custom_minimum_size = Vector2(480, y)
 	root.size = Vector2(480, y)
 	ctx["refresh"] = func():
-		wallet_lbl.text = "💰 %d COINS" % Progress.wallet()
+		wallet_lbl.text = Lang.t("💰 %d COINS") % Progress.wallet()
 		for c in cards:
 			c.call()
 	ctx["refresh"].call()
