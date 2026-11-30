@@ -100,6 +100,96 @@ func tap_node(node_name: String) -> void:
 		return
 	await tap(n.get_global_rect().get_center())
 
+# ── Tanıtım videosu kaplaması (yalnızca test kopyası; oyunda yok) ──
+var _vid: CanvasLayer
+func video_overlay() -> void:
+	_vid = CanvasLayer.new()
+	_vid.layer = 60
+	get_tree().root.add_child(_vid)
+	var vh = get_viewport().get_visible_rect().size.y
+	# açılış başlığı (ortada, 1,6 sn)
+	var t = Control.new()
+	t.name = "Intro"
+	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vid.add_child(t)
+	var l1 = _vlabel(t, "MAGNET", Vector2(0, vh * 0.30), 64, Color(0.55, 0.95, 1.0), 6)
+	l1.add_theme_color_override("font_shadow_color", Color(0.0, 0.55, 1.0, 0.95))
+	l1.add_theme_constant_override("shadow_outline_size", 18)
+	var l2 = _vlabel(t, "SHIFT", Vector2(0, vh * 0.30 + 70), 64, Color(1, 1, 1), 16)
+	l2.add_theme_color_override("font_shadow_color", Color(0.85, 0.3, 1.0, 0.9))
+	l2.add_theme_constant_override("shadow_outline_size", 18)
+	var l3 = _vlabel(t, "🌀 MAGNET VORTEX", Vector2(0, vh * 0.30 + 156), 22, Color(1.0, 0.85, 0.3), 4)
+	for l in [l1, l2, l3]:
+		l.add_theme_color_override("font_outline_color", Color(0, 0, 0.1, 1))
+		l.add_theme_constant_override("outline_size", 8)
+	t.pivot_offset = Vector2(240, vh * 0.4)
+	t.scale = Vector2(1.25, 1.25)
+	var tw = t.create_tween()
+	tw.tween_property(t, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.1)
+	tw.tween_property(t, "modulate:a", 0.0, 0.3)
+	# kalıcı küçük etiket (üstte, Shorts butonlarından uzak)
+	var pill = Label.new()
+	pill.name = "Pill"
+	pill.text = "MAGNET SHIFT  ·  on Google Play"
+	pill.position = Vector2(80, 74)
+	pill.size = Vector2(320, 26)
+	pill.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	pill.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	pill.add_theme_font_override("font", UIFont.title(2))
+	pill.add_theme_font_size_override("font_size", 12)
+	pill.add_theme_color_override("font_color", Color(1, 1, 1))
+	var sb = StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.05, 0.15, 0.75)
+	sb.border_color = Color(0.4, 0.9, 1.0, 0.8)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(13)
+	pill.add_theme_stylebox_override("normal", sb)
+	pill.modulate.a = 0.0
+	_vid.add_child(pill)
+	pill.create_tween().tween_property(pill, "modulate:a", 1.0, 0.3).set_delay(1.6)
+
+func video_end_card() -> void:
+	var vh = get_viewport().get_visible_rect().size.y
+	var c = ColorRect.new()
+	c.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	c.color = Color(0.02, 0.02, 0.08, 0.0)
+	_vid.add_child(c)
+	c.create_tween().tween_property(c, "color:a", 0.9, 0.35)
+	var icon = TextureRect.new()
+	icon.texture = load("res://icons/icon_512.png")
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.size = Vector2(190, 190)
+	icon.position = Vector2(145, vh * 0.2)
+	icon.pivot_offset = Vector2(95, 95)
+	icon.scale = Vector2(0.3, 0.3)
+	c.add_child(icon)
+	icon.create_tween().tween_property(icon, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var y = vh * 0.2 + 210
+	var a = _vlabel(c, "MAGNET SHIFT", Vector2(0, y), 44, Color(0.6, 0.95, 1.0), 4)
+	a.add_theme_color_override("font_shadow_color", Color(0.0, 0.55, 1.0, 0.9))
+	a.add_theme_constant_override("shadow_outline_size", 14)
+	_vlabel(c, "FREE on Google Play", Vector2(0, y + 64), 22, Color(1, 1, 1), 2)
+	var s2 = _vlabel(c, "▶ Search \"Magnet Shift\"", Vector2(0, y + 112), 20, Color(1.0, 0.85, 0.3), 2)
+	var tw = s2.create_tween().set_loops()
+	tw.tween_property(s2, "modulate:a", 0.45, 0.4)
+	tw.tween_property(s2, "modulate:a", 1.0, 0.4)
+	_vlabel(c, "⚡ Polarity Dash  ·  🌀 Magnet Vortex  ·  50 levels", Vector2(0, y + 160), 12, Color(0.75, 0.8, 1.0), 1)
+
+func _vlabel(parent: Control, text: String, pos: Vector2, fs: int, col: Color, sp: int) -> Label:
+	var l = Label.new()
+	l.text = text
+	l.position = pos
+	l.size = Vector2(480, fs + 16)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("font", UIFont.title(sp))
+	l.add_theme_font_size_override("font_size", fs)
+	l.add_theme_color_override("font_color", col)
+	parent.add_child(l)
+	return l
+
 func gm() -> Node:
 	return get_tree().current_scene
 
@@ -171,7 +261,7 @@ func _process(_delta: float) -> void:
 
 # Magnet Vortex otopilotu: bombasız en yakın hurdaya git, yük 7+ olunca girdaba; bomba yapışırsa bırak
 var vortex_bot := false
-var _vb := {"release": 0.0}
+var _vb := {"release": 0.0, "load": 7}
 func _vortex_bot(delta: float) -> void:
 	var g = gm()
 	if g == null or not ("crusher" in g) or g.over or not g.started:
@@ -188,7 +278,7 @@ func _vortex_bot(delta: float) -> void:
 			return
 	g.touching = true
 	var target: Vector2
-	if load_n >= 7 or (load_n > 0 and g.time_left < 4.0):
+	if load_n >= int(_vb["load"]) or (load_n > 0 and g.time_left < 4.0):
 		target = g.crusher
 	else:
 		var bestd = 1e9
@@ -341,6 +431,30 @@ func fake_server(method: String, path: String, body: String) -> Dictionary:
 func _run() -> void:
 	await wait(0.3)
 	match scen:
+		"vortex_short":
+			# 15 sn dikey tanıtım: Magnet Vortex oynanışı + başlık + kapanış kartı (Movie Maker ile kaydedilir)
+			seed_save(12, 100, false)
+			Progress.data["howto_seen"] = {"dash": 9, "vortex": 9}
+			Progress.data["vortex_best"] = 0
+			get_tree().change_scene_to_file("res://scenes/MagnetVortex.tscn")
+			await wait(0.25)
+			gm().hud.hide_intro()
+			gm().started = true
+			# ilk karede aksiyon: alan dolu, bot kayıt başlamadan 1,5 sn önce oynamaya başlar (video oradan kesilir)
+			for i in 18:
+				gm()._spawn(true)
+			gm().touching = true
+			gm().finger = Vector2(240, 420)
+			_vb["load"] = 13
+			vortex_bot = true
+			await wait(1.5)
+			print("DBG video start t=", Time.get_ticks_msec())
+			video_overlay()
+			await wait(11.2)
+			print("DBG video end card score=", gm().score)
+			video_end_card()
+			await wait(3.6)
+			print("DBG video done")
 		"results":
 			for mode in ["win", "lose"]:
 				seed_save(12, 520, mode == "win")   # win: önce günlük ödül penceresi açık (sonuç onu bekler)
