@@ -153,6 +153,25 @@ func fetch_board(board: String, period: String, done: Callable) -> void:
 			_forget_token()
 		done.call(code == 200, data))
 
+# Dönem sonu sonuçları (son görülenden sonra kapanan dönemlerde oyuncunun sırası/ödülü).
+# done(results: Array, upto: String). Gösterildikten sonra ack_results(upto) çağrılır: bir daha gelmez.
+func fetch_results(done: Callable) -> void:
+	if not active or not registered():
+		done.call([], "")
+		return
+	_request("GET", "/v1/results", {}, func(code: int, data: Dictionary):
+		var list: Array = []
+		if code == 200:
+			for r in data.get("results", []):
+				if typeof(r) == TYPE_DICTIONARY:
+					list.append(r)
+		done.call(list, str(data.get("upto", ""))))
+
+func ack_results(upto: String) -> void:
+	if not active or not registered() or upto == "":
+		return
+	_request("POST", "/v1/results/ack", {"upto": upto}, func(_c: int, _d: Dictionary): pass)
+
 # Ad değiştirir. done(ok: bool, error_code: String)
 func rename(new_name: String, done: Callable) -> void:
 	if not active or not registered():

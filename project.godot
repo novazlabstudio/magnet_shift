@@ -24,11 +24,11 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="Magnet Shift"
-config/version="1.4.0"
 config/description="A magnetic puzzle-action game"
+config/version="1.4.0"
 run/main_scene="res://scenes/MainMenu.tscn"
 config/features=PackedStringArray("4.6", "Mobile")
-config/icon="res://icon.svg"
+config/icon="res://icons/icon_512.png"
 
 [autoload]
 
@@ -57,7 +57,7 @@ window/handheld/orientation=1
 enabled=PackedStringArray("res://addons/admob/plugin.cfg", "res://addons/inapp_review/plugin.cfg", "res://addons/novaz_services/plugin.cfg")
 
 [rendering]
-environment/defaults/default_clear_color=Color(0.02, 0.02, 0.07, 1)
 
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true
+environment/defaults/default_clear_color=Color(0.02, 0.02, 0.07, 1)

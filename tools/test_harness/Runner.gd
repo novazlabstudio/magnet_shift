@@ -295,6 +295,7 @@ func play_level(path: String, max_t: float) -> void:
 
 # Sahte sıralama sunucusu (ekran görüntüleri için; gerçek sunucuya bağlanılmaz)
 var fake_named := false
+var fake_results := ""
 func fake_server(method: String, path: String, body: String) -> Dictionary:
 	if path == "/v1/register":
 		return {"code": 200, "data": {"token": "t".repeat(64), "name": "Player-48213", "custom": false}}
@@ -303,6 +304,22 @@ func fake_server(method: String, path: String, body: String) -> Dictionary:
 		if n.to_lower().contains("taken"):
 			return {"code": 409, "data": {"error": "taken"}}
 		return {"code": 200, "data": {"name": n, "custom": true}}
+	if path == "/v1/results":
+		var y = Time.get_date_string_from_unix_time(int(Time.get_unix_time_from_system()) + 3 * 3600 - 86400)
+		if fake_results == "win":
+			return {"code": 200, "data": {"upto": "2026-11-30T21:00:00Z", "results": [
+				{"board": "dash", "period": "day", "key": y, "rank": 2, "total": 14, "value": 1204, "coins": 25, "medal": "silver"},
+				{"board": "campaign", "period": "day", "key": y, "rank": 7, "total": 31, "value": 2140, "coins": 0},
+				{"board": "vortex", "period": "week", "key": "2026-W48", "rank": 1, "total": 40, "value": 8420, "coins": 120, "medal": "gold"},
+				{"board": "vortex", "period": "day", "key": y, "rank": 5, "total": 12, "value": 3310, "coins": 0}]}}
+		if fake_results == "lose":
+			return {"code": 200, "data": {"upto": "2026-11-30T21:00:00Z", "results": [
+				{"board": "campaign", "period": "day", "key": y, "rank": 12, "total": 31, "value": 1450, "coins": 0},
+				{"board": "dash", "period": "day", "key": y, "rank": 6, "total": 14, "value": 420, "coins": 0}]}}
+		return {"code": 200, "data": {"upto": "", "results": []}}
+	if path == "/v1/results/ack":
+		print("DBG results ack ", body)
+		return {"code": 200, "data": {"ok": true}}
 	if path.begins_with("/v1/rewards"):
 		return {"code": 200, "data": {"rewards": [], "badges": {"g": 2, "s": 1, "b": 3}}}
 	if path.begins_with("/v1/scores"):
@@ -324,6 +341,22 @@ func fake_server(method: String, path: String, body: String) -> Dictionary:
 func _run() -> void:
 	await wait(0.3)
 	match scen:
+		"results":
+			for mode in ["win", "lose"]:
+				seed_save(12, 520, mode == "win")   # win: önce günlük ödül penceresi açık (sonuç onu bekler)
+				fake_results = mode
+				Online.configure_for_test("https://fake", "k".repeat(32), fake_server)
+				Online._kick()
+				get_tree().change_scene_to_file("res://scenes/MainMenu.tscn")
+				await wait(1.4)
+				if mode == "win":
+					await shot("80_results_wait_daily")
+					await tap_button("CLAIM")
+					await wait(1.6)
+				await wait(1.2)
+				await shot("81_results_" + mode)
+				await tap_button("AWESOME" if mode == "win" else "OK")
+				await wait(0.4)
 		"howto":
 			seed_save(3, 80, false)
 			get_tree().change_scene_to_file("res://scenes/PolarityDash.tscn")

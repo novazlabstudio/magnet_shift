@@ -24,9 +24,33 @@ func _ready():
 	# Çevrimiçi sıralama: dönem ödülleri (ilk 3) menü açılınca sorulur, gelirse coin + bildirim
 	Online.rewards_granted.connect(_on_online_rewards)
 	Online.check_rewards()
+	# Dönem sonu sonuçları: biten gün/hafta/ay/sezonda kaçıncı olunduğu ve kazanılan coin (bir kez)
+	Online.fetch_results(func(list: Array, upto: String):
+		if not list.is_empty() and is_instance_valid(self):
+			_results_shown = true
+			_show_results_when_free(list, upto, 0))
+
+var _results_shown := false
+
+# Günlük ödül / tanıtım penceresi açıksa kapanmasını bekler (en çok ~40 sn)
+func _show_results_when_free(list: Array, upto: String, tries: int) -> void:
+	if not is_inside_tree():
+		return
+	var ui = get_node_or_null("UI")
+	if ui == null:
+		return
+	var busy = ui.get_node_or_null("DailyReward") != null or ui.get_node_or_null("OnboardingOverlay") != null
+	if busy and tries < 60:
+		get_tree().create_timer(0.7).timeout.connect(func(): _show_results_when_free(list, upto, tries + 1))
+		return
+	ResultsPopup.open(ui, list, upto)
 
 func _on_online_rewards(rewards: Array) -> void:
-	var names = {"endless": "ENDLESS", "dash": "POLARITY DASH", "vortex": "MAGNET VORTEX", "daily": "DAILY CHALLENGE"}
+	# Sonuç penceresi aynı ödülleri zaten gösteriyor; o yoksa (ör. eski dönem) kısa bildirim
+	await get_tree().create_timer(2.5).timeout
+	if _results_shown or not is_inside_tree():
+		return
+	var names = {"campaign": "CAMPAIGN", "dash": "POLARITY DASH", "vortex": "MAGNET VORTEX"}
 	var periods = {"day": "DAILY", "week": "WEEKLY", "month": "MONTHLY", "quarter": "SEASON"}
 	var medals = ["🥇", "🥈", "🥉"]
 	for r in rewards:

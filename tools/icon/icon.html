@@ -1,0 +1,301 @@
+<!doctype html>
+<!-- Magnet Shift uygulama ikonu (1024x1024 kaynak). Katmanlar: #bg (arka plan), #fg (kahraman + mıknatıs + coin'ler).
+     Chrome başsız ekran görüntüsüyle render edilir: tools/icon/render.sh
+     URL parametreleri: ?layer=full|bg|fg|mono  &fit=0.72 (ön planı merkeze küçültür: Android uyarlanabilir ikon güvenli alanı) -->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;padding:0;background:transparent}
+svg{display:block}
+.o{stroke:#0a0c2c;stroke-width:2.4;paint-order:stroke;stroke-linejoin:round}
+.om{stroke:#0a0c2c;stroke-width:14;paint-order:stroke;stroke-linejoin:round}
+</style></head><body>
+<svg id="s" width="1024" height="1024" viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+<defs>
+  <radialGradient id="bgGrad" cx="0.62" cy="0.36" r="0.85">
+    <stop offset="0" stop-color="#6d3bdc"/>
+    <stop offset="0.28" stop-color="#3a1c9a"/>
+    <stop offset="0.62" stop-color="#141a5a"/>
+    <stop offset="1" stop-color="#060820"/>
+  </radialGradient>
+  <radialGradient id="magGlow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#bff6ff" stop-opacity="0.95"/>
+    <stop offset="0.35" stop-color="#38d6ff" stop-opacity="0.45"/>
+    <stop offset="1" stop-color="#38d6ff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="heroGlow" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#4fe3ff" stop-opacity="0.55"/>
+    <stop offset="1" stop-color="#4fe3ff" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="chrome" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#f4f7ff"/>
+    <stop offset="0.35" stop-color="#b9c2dc"/>
+    <stop offset="0.6" stop-color="#7c86a8"/>
+    <stop offset="1" stop-color="#d8def0"/>
+  </linearGradient>
+  <linearGradient id="redPole" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#ff8a7a"/><stop offset="0.45" stop-color="#ff2d3d"/><stop offset="1" stop-color="#a3001a"/>
+  </linearGradient>
+  <linearGradient id="bluePole" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#9fd4ff"/><stop offset="0.45" stop-color="#2f7bff"/><stop offset="1" stop-color="#0b2e9e"/>
+  </linearGradient>
+  <linearGradient id="armor" x1="0" y1="0" x2="0.6" y2="1">
+    <stop offset="0" stop-color="#e9edff"/><stop offset="0.5" stop-color="#9aa1c8"/><stop offset="1" stop-color="#5b6190"/>
+  </linearGradient>
+  <linearGradient id="armorDark" x1="0" y1="0" x2="0.5" y2="1">
+    <stop offset="0" stop-color="#8b91b8"/><stop offset="1" stop-color="#3a3f66"/>
+  </linearGradient>
+  <linearGradient id="visor" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0d1438"/><stop offset="1" stop-color="#02030c"/>
+  </linearGradient>
+  <radialGradient id="eye" cx="0.45" cy="0.4" r="0.6">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.35" stop-color="#9ff4ff"/><stop offset="1" stop-color="#00b8ff"/>
+  </radialGradient>
+  <radialGradient id="core" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#ffffff"/><stop offset="0.4" stop-color="#7ff0ff"/><stop offset="1" stop-color="#00a8ff" stop-opacity="0.2"/>
+  </radialGradient>
+  <radialGradient id="coinG" cx="0.38" cy="0.32" r="0.75">
+    <stop offset="0" stop-color="#fff6b0"/><stop offset="0.45" stop-color="#ffc21a"/><stop offset="1" stop-color="#c47400"/>
+  </radialGradient>
+  <linearGradient id="trail" x1="0" y1="1" x2="1" y2="0">
+    <stop offset="0" stop-color="#ff3df0" stop-opacity="0"/>
+    <stop offset="0.45" stop-color="#b44dff" stop-opacity="0.65"/>
+    <stop offset="1" stop-color="#3ee6ff" stop-opacity="0.95"/>
+  </linearGradient>
+  <filter id="blur8" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+  <filter id="blur20" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="20"/></filter>
+  <filter id="blur40" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+    <feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+    <feDropShadow dx="0" dy="14" stdDeviation="14" flood-color="#000018" flood-opacity="0.55"/>
+  </filter>
+</defs>
+
+<!-- ═══ ARKA PLAN ═══ -->
+<g id="bg">
+  <rect width="1024" height="1024" fill="url(#bgGrad)"/>
+  <!-- mıknatıstan yayılan ışık hüzmeleri -->
+  <g opacity="0.22" fill="#a98bff">
+    <path d="M700 300 L1024 120 L1024 230 Z"/>
+    <path d="M700 300 L1024 420 L1024 560 Z"/>
+    <path d="M700 300 L880 1024 L700 1024 Z"/>
+    <path d="M700 300 L340 1024 L180 1024 Z"/>
+    <path d="M700 300 L0 760 L0 560 Z"/>
+    <path d="M700 300 L0 260 L0 120 Z"/>
+    <path d="M700 300 L420 0 L560 0 Z"/>
+    <path d="M700 300 L860 0 L980 0 Z"/>
+  </g>
+  <circle cx="700" cy="300" r="330" fill="url(#magGlow)" opacity="0.55"/>
+  <!-- yıldız tozu -->
+  <g fill="#cfe8ff">
+    <circle cx="120" cy="150" r="4" opacity="0.8"/><circle cx="210" cy="90" r="2.5" opacity="0.6"/>
+    <circle cx="90" cy="420" r="3" opacity="0.5"/><circle cx="930" cy="640" r="3.5" opacity="0.7"/>
+    <circle cx="880" cy="900" r="2.5" opacity="0.5"/><circle cx="560" cy="930" r="3" opacity="0.5"/>
+    <circle cx="330" cy="230" r="2.5" opacity="0.6"/><circle cx="960" cy="80" r="3" opacity="0.6"/>
+    <circle cx="170" cy="880" r="3" opacity="0.4"/><circle cx="640" cy="60" r="2" opacity="0.5"/>
+  </g>
+</g>
+
+<!-- ═══ ÖN PLAN ═══ -->
+<g id="fgwrap"><g id="fg">
+  <!-- neon iz: kahramanın arkasından sol alta -->
+  <path d="M-40 1010 C 120 880, 220 760, 395 640" stroke="url(#trail)" stroke-width="150" fill="none" stroke-linecap="round" opacity="0.7" filter="url(#blur20)"/>
+  <path d="M-40 1010 C 120 880, 220 760, 395 640" stroke="url(#trail)" stroke-width="78" fill="none" stroke-linecap="round"/>
+  <path d="M10 980 C 150 870, 240 770, 395 650" stroke="#ffffff" stroke-width="10" fill="none" stroke-linecap="round" opacity="0.55"/>
+  <!-- hız çizgileri -->
+  <g stroke="#bfefff" stroke-linecap="round" opacity="0.55">
+    <line x1="150" y1="690" x2="250" y2="600" stroke-width="7"/>
+    <line x1="230" y1="840" x2="330" y2="750" stroke-width="6"/>
+    <line x1="80" y1="610" x2="150" y2="548" stroke-width="5"/>
+  </g>
+
+  <!-- dev mıknatıs (U, ağzı kahramana dönük) -->
+  <g id="magnet" transform="translate(735 268) rotate(42)" filter="url(#shadow)">
+    <!-- gövde -->
+    <path class="om" d="M-150 40 L-150 -40 A150 150 0 0 1 150 -40 L150 40 L70 40 L70 -40 A70 70 0 0 0 -70 -40 L-70 40 Z" fill="url(#chrome)"/>
+    <path d="M-150 -40 A150 150 0 0 1 150 -40" stroke="#ffffff" stroke-width="10" fill="none" opacity="0.6"/>
+    <path d="M-130 -40 A130 130 0 0 1 -40 -165" stroke="#ffffff" stroke-width="14" fill="none" opacity="0.45" stroke-linecap="round"/>
+    <!-- kutuplar -->
+    <rect class="om" x="-150" y="40" width="80" height="96" rx="10" fill="url(#redPole)"/>
+    <rect class="om" x="70" y="40" width="80" height="96" rx="10" fill="url(#bluePole)"/>
+    <rect x="-142" y="48" width="18" height="78" rx="8" fill="#ffffff" opacity="0.35"/>
+    <rect x="78" y="48" width="18" height="78" rx="8" fill="#ffffff" opacity="0.35"/>
+    <rect x="-150" y="36" width="80" height="10" fill="#5b0010" opacity="0.5"/>
+    <rect x="70" y="36" width="80" height="10" fill="#081c66" opacity="0.5"/>
+    <!-- manyetik alan çizgileri (kutuptan kutuba, ağzın önünde) -->
+    <g fill="none" stroke="#9ff4ff" stroke-linecap="round" opacity="0.75" filter="url(#glow)">
+      <path d="M-110 150 C -110 250, 110 250, 110 150" stroke-width="5" stroke-dasharray="14 12"/>
+      <path d="M-120 150 C -130 330, 130 330, 120 150" stroke-width="4" stroke-dasharray="12 14" opacity="0.7"/>
+      <path d="M-130 150 C -160 410, 160 410, 130 150" stroke-width="3" stroke-dasharray="10 16" opacity="0.45"/>
+    </g>
+    <!-- kutup uçlarında enerji -->
+    <ellipse cx="-110" cy="140" rx="52" ry="22" fill="#ff6a6a" opacity="0.55" filter="url(#blur8)"/>
+    <ellipse cx="110" cy="140" rx="52" ry="22" fill="#5fb0ff" opacity="0.55" filter="url(#blur8)"/>
+  </g>
+
+  <!-- elektrik arkları: iki kutuptan kahramanın eline (altta bulanık ışık katmanı) -->
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round" filter="url(#blur8)" opacity="0.8">
+    <path d="M566 318 L548 350 L570 368 L546 398 L566 414 L556 444" stroke="#ff5a6a" stroke-width="30"/>
+    <path d="M704 452 L668 438 L662 464 L626 452 L616 476 L584 462" stroke="#4aa8ff" stroke-width="30"/>
+  </g>
+  <g filter="url(#glow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M566 318 L548 350 L570 368 L546 398 L566 414 L556 444" stroke="#ff8f8f" stroke-width="13"/>
+    <path d="M704 452 L668 438 L662 464 L626 452 L616 476 L584 462" stroke="#7fc8ff" stroke-width="13"/>
+    <path d="M566 318 L548 350 L570 368 L546 398 L566 414 L556 444" stroke="#ffffff" stroke-width="5"/>
+    <path d="M704 452 L668 438 L662 464 L626 452 L616 476 L584 462" stroke="#ffffff" stroke-width="5"/>
+    <path d="M610 360 L596 392 L620 404 L590 440" stroke="#b9f8ff" stroke-width="5" opacity="0.85"/>
+    <path d="M610 360 L596 392 L620 404 L590 440" stroke="#ffffff" stroke-width="2"/>
+  </g>
+  <!-- kahraman parıltısı -->
+  <circle cx="420" cy="600" r="250" fill="url(#heroGlow)"/>
+
+  <!-- ═ CYBORG (oyundaki kahraman, ikon için büyük kafalı) ═ -->
+  <g id="hero" transform="translate(410 640) rotate(-14) scale(6.6)" filter="url(#shadow)">
+    <!-- bacaklar (aşağı sallanıyor) -->
+    <g transform="rotate(8 0 12)">
+      <rect class="o" x="-10" y="11" width="7.5" height="15" rx="2.5" fill="url(#armorDark)"/>
+      <rect class="o" x="2.5" y="11" width="7.5" height="15" rx="2.5" fill="url(#armorDark)"/>
+      <rect class="o" x="-12.5" y="23" width="11" height="8" rx="3" fill="url(#armor)"/>
+      <rect class="o" x="1.5" y="23" width="11" height="8" rx="3" fill="url(#armor)"/>
+      <rect x="-12" y="23.5" width="10" height="2.4" rx="1.2" fill="#ffffff" opacity="0.6"/>
+      <rect x="2" y="23.5" width="10" height="2.4" rx="1.2" fill="#ffffff" opacity="0.6"/>
+      <!-- jet alevleri -->
+      <path d="M-11 31 Q-7 42 -3 31 Z" fill="#7ff0ff" opacity="0.85"/>
+      <path d="M3 31 Q7 42 11 31 Z" fill="#7ff0ff" opacity="0.85"/>
+    </g>
+    <!-- sol kol (aşağıda, geride) -->
+    <g transform="rotate(18 -15 -6)">
+      <rect class="o" x="-22" y="-6" width="8" height="16" rx="3.5" fill="url(#armor)"/>
+      <circle class="o" cx="-18" cy="12" r="4.6" fill="url(#armorDark)"/>
+      <circle cx="-18" cy="12" r="2.1" fill="#7ff0ff" opacity="0.7"/>
+    </g>
+    <!-- gövde -->
+    <path class="o" d="M-14 -9 L14 -9 L12 4 L8.5 13 L-8.5 13 L-12 4 Z" fill="url(#armor)"/>
+    <path d="M-14 -9 L14 -9 L13.4 -5 L-13.4 -5 Z" fill="#ffffff" opacity="0.55"/>
+    <path d="M-14 -9 L-11 -9 L-9.5 9 L-12 4 Z" fill="#ffffff" opacity="0.18"/>
+    <circle cx="-8.5" cy="-2.5" r="1.8" fill="#2f6bff"/>
+    <circle cx="8.5" cy="-2.5" r="1.8" fill="#ff3344"/>
+    <circle cx="0" cy="4" r="7.5" fill="#00c8ff" opacity="0.35"/>
+    <circle cx="0" cy="4" r="5" fill="url(#core)"/>
+    <circle cx="-1.4" cy="2.6" r="1.4" fill="#ffffff"/>
+    <!-- omuzlar -->
+    <circle class="o" cx="-15" cy="-7" r="6.2" fill="url(#armorDark)"/>
+    <circle cx="-15" cy="-8" r="4.4" fill="url(#armor)"/>
+    <circle class="o" cx="15" cy="-7" r="6.2" fill="url(#armorDark)"/>
+    <circle cx="15" cy="-8" r="4.4" fill="url(#armor)"/>
+    <!-- sağ kol: mıknatısa uzanıyor -->
+    <g transform="rotate(-128 15 -7)">
+      <rect class="o" x="13" y="-9" width="8" height="19" rx="3.5" fill="url(#armor)"/>
+      <rect x="14.2" y="-8" width="2.6" height="15" rx="1.2" fill="#ffffff" opacity="0.4"/>
+      <circle class="o" cx="17" cy="12" r="5.2" fill="url(#armorDark)"/>
+      <circle cx="17" cy="12" r="7.5" fill="#7ff0ff" opacity="0.45"/>
+      <circle cx="17" cy="12" r="2.8" fill="#e8ffff"/>
+    </g>
+    <!-- kafa (büyük, sevimli) -->
+    <g transform="translate(0 -1)">
+      <rect class="o" x="-17" y="-42" width="34" height="29" rx="10" fill="url(#armorDark)"/>
+      <rect x="-17" y="-42" width="34" height="27" rx="10" fill="url(#armor)"/>
+      <rect x="-16.4" y="-41.4" width="32.8" height="27.6" rx="9.6" fill="none" stroke="#9ff4ff" stroke-width="0.9" opacity="0.55"/>
+      <path d="M-13 -40 Q0 -44 13 -40 L12 -36 Q0 -39 -12 -36 Z" fill="#ffffff" opacity="0.7"/>
+      <rect class="o" x="-19.5" y="-33" width="3.5" height="11" rx="1.5" fill="url(#armorDark)"/>
+      <rect class="o" x="16" y="-33" width="3.5" height="11" rx="1.5" fill="url(#armorDark)"/>
+      <!-- anten -->
+      <rect class="o" x="-1.2" y="-50" width="2.4" height="9" rx="1.2" fill="url(#armorDark)"/>
+      <circle cx="0" cy="-51.5" r="6" fill="#00d4ff" opacity="0.35"/>
+      <circle cx="0" cy="-51.5" r="3.6" fill="#38e1ff"/>
+      <circle cx="-1" cy="-52.5" r="1.4" fill="#ffffff"/>
+      <!-- vizör -->
+      <rect class="cut" x="-13.5" y="-36" width="27" height="15.5" rx="6" fill="url(#visor)"/>
+      <path d="M-12 -34.5 L4 -34.5 L-3 -26 L-12 -26 Z" fill="#ffffff" opacity="0.07"/>
+      <!-- gözler: mıknatısa bakıyor, kararlı -->
+      <circle cx="-5.6" cy="-28.6" r="5.6" fill="#00c8ff" opacity="0.35"/>
+      <circle cx="5.6" cy="-28.6" r="5.6" fill="#00c8ff" opacity="0.35"/>
+      <ellipse cx="-5.6" cy="-28.2" rx="4" ry="4.4" fill="url(#eye)"/>
+      <ellipse cx="5.6" cy="-28.2" rx="4" ry="4.4" fill="url(#eye)"/>
+      <circle cx="-4.4" cy="-29.6" r="1.6" fill="#ffffff"/>
+      <circle cx="6.8" cy="-29.6" r="1.6" fill="#ffffff"/>
+      <!-- kararlı kaş çizgisi (vizör rengiyle gözün iç üstünü keser) -->
+      <path d="M-10.5 -34.6 L-1.2 -31.2 L-1.2 -34.6 Z" fill="#070b22"/>
+      <path d="M10.5 -34.6 L1.2 -31.2 L1.2 -34.6 Z" fill="#070b22"/>
+      <!-- gülümseme -->
+      <path d="M-3.2 -23.2 Q0 -21 3.2 -23.2" stroke="#7ff0ff" stroke-width="1.1" fill="none" stroke-linecap="round" opacity="0.9"/>
+    </g>
+  </g>
+
+  <!-- coin'ler -->
+  <g filter="url(#shadow)">
+    <g transform="translate(822 760) rotate(-18)">
+      <circle r="78" fill="#ffcf33" opacity="0.25" filter="url(#blur20)"/>
+      <ellipse rx="60" ry="64" fill="#b06400"/>
+      <ellipse rx="56" ry="60" fill="url(#coinG)"/>
+      <ellipse rx="40" ry="43" fill="none" stroke="#c47a00" stroke-width="6"/>
+      <path d="M-6 -26 L8 -26 L8 26 L-6 26 Z" fill="#c47a00"/>
+      <path d="M-34 -30 A44 44 0 0 1 2 -48" stroke="#ffffff" stroke-width="9" fill="none" stroke-linecap="round" opacity="0.8"/>
+    </g>
+    <g transform="translate(190 300) rotate(16)">
+      <ellipse rx="34" ry="37" fill="#b06400"/>
+      <ellipse rx="31" ry="34" fill="url(#coinG)"/>
+      <ellipse rx="21" ry="23" fill="none" stroke="#c47a00" stroke-width="4"/>
+      <path d="M-18 -16 A24 24 0 0 1 2 -26" stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" opacity="0.8"/>
+    </g>
+    <g transform="translate(560 860) rotate(30)">
+      <ellipse rx="26" ry="28" fill="#b06400"/>
+      <ellipse rx="24" ry="26" fill="url(#coinG)"/>
+      <path d="M-14 -12 A18 18 0 0 1 1 -20" stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>
+    </g>
+  </g>
+  <!-- kıvılcımlar -->
+  <g fill="#ffffff">
+    <path d="M880 520 l8 -26 l8 26 l26 8 l-26 8 l-8 26 l-8 -26 l-26 -8 z" opacity="0.9"/>
+    <path d="M140 520 l5 -16 l5 16 l16 5 l-16 5 l-5 16 l-5 -16 l-16 -5 z" opacity="0.8"/>
+    <path d="M640 640 l4 -12 l4 12 l12 4 l-12 4 l-4 12 l-4 -12 l-12 -4 z" opacity="0.8"/>
+  </g>
+</g></g>
+</svg>
+<script>
+const q = new URLSearchParams(location.search);
+const layer = q.get('layer') || 'full';
+const fit = parseFloat(q.get('fit') || '1');
+const size = parseInt(q.get('size') || '1024');
+const svg = document.getElementById('s');
+svg.setAttribute('width', size); svg.setAttribute('height', size);
+if (layer === 'fg' || layer === 'mono') document.getElementById('bg').style.display = 'none';
+if (layer === 'bg') document.getElementById('fgwrap').style.display = 'none';
+if (fit !== 1) document.getElementById('fgwrap').setAttribute('transform', `translate(512 512) scale(${fit}) translate(-512 -512)`);
+if (layer === 'mono') {
+  // Android 13 temalı ikon: yalnızca alfa kullanılır. Kahraman + mıknatıs silüeti; vizör oyuk, gözler dolu.
+  const NS = 'http://www.w3.org/2000/svg';
+  const fg = document.getElementById('fg');
+  const mask = document.createElementNS(NS, 'mask');
+  mask.setAttribute('id', 'monoMask');
+  mask.setAttribute('maskUnits', 'userSpaceOnUse');
+  mask.setAttribute('x', 0); mask.setAttribute('y', 0); mask.setAttribute('width', 1024); mask.setAttribute('height', 1024);
+  for (const id of ['magnet', 'hero']) {
+    const c = document.getElementById(id).cloneNode(true);
+    c.removeAttribute('id'); c.removeAttribute('filter');
+    c.querySelectorAll('*').forEach(e => {
+      e.removeAttribute('filter'); e.removeAttribute('opacity'); e.removeAttribute('class');
+      if (e.getAttribute('fill') && e.getAttribute('fill') !== 'none') e.setAttribute('fill', '#ffffff');
+      if (e.getAttribute('stroke')) e.setAttribute('stroke', '#ffffff');
+    });
+    // vizörü oy, gözleri geri koy; kutup ayrımı için ince çizgi
+    if (id === 'hero') {
+      const v = c.querySelector('rect[x="-13.5"][y="-36"]'); if (v) v.setAttribute('fill', '#000000');
+      c.querySelectorAll('ellipse').forEach(e => e.setAttribute('fill', '#ffffff'));
+      c.querySelectorAll('path[d^="M-10.5 -34.6"], path[d^="M10.5 -34.6"], path[d^="M-3.2"], path[d^="M-12 -34.5"]').forEach(e => e.remove());
+      c.querySelectorAll('circle[r="5.6"]').forEach(e => e.remove());
+    } else {
+      c.querySelectorAll('g').forEach(e => e.remove());
+      c.querySelectorAll('ellipse').forEach(e => e.remove());
+      [['-150', '36'], ['70', '36']].forEach(([x, y]) => { const r = c.querySelector(`rect[x="${x}"][y="${y}"]`); if (r) { r.setAttribute('fill', '#000000'); r.setAttribute('height', '8'); } });
+    }
+    mask.appendChild(c);
+  }
+  document.querySelector('defs').appendChild(mask);
+  fg.innerHTML = '';
+  const r = document.createElementNS(NS, 'rect');
+  r.setAttribute('width', 1024); r.setAttribute('height', 1024); r.setAttribute('fill', '#ffffff'); r.setAttribute('mask', 'url(#monoMask)');
+  fg.appendChild(r);
+}
+</script>
+</body></html>

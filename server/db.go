@@ -83,6 +83,9 @@ var migrations = []string{
 		best      BIGINT NOT NULL,
 		PRIMARY KEY (board, period, pkey, player_id, level)
 	);`,
+	// 3: dönem sonu sonuçlarının oyuncuya bir kez gösterilmesi (bu andan sonra kapanan dönemler gösterilir)
+	`ALTER TABLE players ADD COLUMN results_seen_at TIMESTAMPTZ NOT NULL DEFAULT now();
+	CREATE INDEX finalized_done ON finalized (done_at);`,
 }
 
 func migrate(ctx context.Context, db *pgxpool.Pool) error {

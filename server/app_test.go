@@ -408,3 +408,64 @@ func TestFinalizeRewards(t *testing.T) {
 		t.Fatal("haftalık sıralama kayboldu")
 	}
 }
+
+func TestPeriodResults(t *testing.T) {
+	e := newEnv(t)
+	toks := []string{}
+	for i := 0; i < 4; i++ {
+		tk, _ := e.register()
+		toks = append(toks, tk)
+		e.score(tk, "dash", int64(100*(i+1)), 60) // 4. oyuncu (toks[3]) en iyi
+	}
+	e.scoreLvl(toks[0], "campaign", 200, 30, 1) // tek kişilik: sıralama var, ödül yok
+	if _, out := e.get("/v1/results", toks[3]); len(out["results"].([]any)) != 0 {
+		t.Fatal("dönem bitmeden sonuç geldi")
+	}
+	e.now = time.Date(2026, 11, 24, 0, 5, 0, 0, trLoc)
+	if _, err := e.app.finalizeDue(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	late, _ := e.register() // kapanıştan sonra gelen oyuncu eski dönemi görmez
+	if _, out := e.get("/v1/results", late); len(out["results"].([]any)) != 0 {
+		t.Fatal("yeni oyuncuya eski sonuç geldi")
+	}
+	_, out := e.get("/v1/results", toks[3])
+	rs := out["results"].([]any)
+	if len(rs) != 1 {
+		t.Fatalf("sonuçlar: %v", out)
+	}
+	r := rs[0].(map[string]any)
+	if r["board"] != "dash" || r["period"] != "day" || num(r["rank"]) != 1 || num(r["total"]) != 4 || num(r["coins"]) != 40 || r["medal"] != "gold" || num(r["value"]) != 400 {
+		t.Fatalf("kazanan sonucu: %v", r)
+	}
+	_, out0 := e.get("/v1/results", toks[0])
+	got := map[string]map[string]any{}
+	for _, x := range out0["results"].([]any) {
+		m := x.(map[string]any)
+		got[m["board"].(string)] = m
+	}
+	if num(got["dash"]["rank"]) != 4 || num(got["dash"]["coins"]) != 0 || got["dash"]["medal"] != nil {
+		t.Fatalf("4. sıra: %v", got["dash"])
+	}
+	if num(got["campaign"]["rank"]) != 1 || num(got["campaign"]["total"]) != 1 || num(got["campaign"]["coins"]) != 0 {
+		t.Fatalf("campaign (az oyuncu, ödülsüz): %v", got["campaign"])
+	}
+	// onay: bir daha gelmez
+	if code, _ := e.post("/v1/results/ack", toks[3], map[string]any{"upto": out["upto"]}); code != 200 {
+		t.Fatal("onay başarısız")
+	}
+	if _, out := e.get("/v1/results", toks[3]); len(out["results"].([]any)) != 0 {
+		t.Fatal("onaylanan sonuç tekrar geldi")
+	}
+	// haftalık kapanınca yeniden gelir
+	e.now = time.Date(2026, 11, 30, 0, 5, 0, 0, trLoc)
+	e.app.finalizeDue(context.Background())
+	_, out = e.get("/v1/results", toks[3])
+	periods := map[string]bool{}
+	for _, x := range out["results"].([]any) {
+		periods[x.(map[string]any)["period"].(string)] = true
+	}
+	if !periods["week"] || periods["day"] {
+		t.Fatalf("haftalık sonuç: %v", out)
+	}
+}

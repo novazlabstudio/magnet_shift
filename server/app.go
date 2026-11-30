@@ -218,8 +218,8 @@ func (a *App) register(r *http.Request, body []byte) (any, error) {
 	for try := 0; try < 20; try++ {
 		name := autoName()
 		_, err := a.db.Exec(r.Context(),
-			`INSERT INTO players (token_hash, name, name_key, lang, app_version) VALUES ($1, $2, $3, $4, $5)`,
-			hashToken(tok), name, nameKey(name), clip(req.Lang, 8), clip(req.App, 32))
+			`INSERT INTO players (token_hash, name, name_key, lang, app_version, results_seen_at) VALUES ($1, $2, $3, $4, $5, $6)`,
+			hashToken(tok), name, nameKey(name), clip(req.Lang, 8), clip(req.App, 32), a.now())
 		if isUnique(err) {
 			continue
 		}
@@ -583,6 +583,111 @@ func (a *App) prevWinners(ctx context.Context, board, per, key string) ([]entry,
 	return out, rows.Err()
 }
 
+// ---------- dönem sonu sonuçları ----------
+
+type resultOut struct {
+	Board  string `json:"board"`
+	Period string `json:"period"`
+	Key    string `json:"key"`
+	Rank   int    `json:"rank"`
+	Total  int    `json:"total"`
+	Value  int64  `json:"value"`
+	Coins  int    `json:"coins"`
+	Medal  string `json:"medal,omitempty"` // gold | silver | bronze
+}
+
+// results: oyuncunun son görmesinden (results_seen_at) sonra kapanan dönemlerde, katıldığı her sıralamadaki
+// son sırası. Oyun menüde bir kez gösterir, sonra /v1/results/ack ile "upto" (dönen en son kapanış anı) onaylar.
+func (a *App) results(r *http.Request, _ []byte) (any, error) {
+	ctx := r.Context()
+	p, err := a.auth(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	var seen time.Time
+	if err := a.db.QueryRow(ctx, `SELECT results_seen_at FROM players WHERE id=$1`, p.ID).Scan(&seen); err != nil {
+		return nil, err
+	}
+	rows, err := a.db.Query(ctx, `SELECT e.board, e.period, e.pkey, e.sort, e.at, f.done_at
+		FROM board_entries e JOIN finalized f ON f.period = e.period AND f.pkey = e.pkey
+		WHERE e.player_id = $1 AND f.done_at > $2 ORDER BY f.done_at DESC, e.period, e.board LIMIT 16`, p.ID, seen)
+	if err != nil {
+		return nil, err
+	}
+	type mine struct {
+		board, period, key string
+		sort               int64
+		at, done           time.Time
+	}
+	var list []mine
+	for rows.Next() {
+		var m mine
+		if err := rows.Scan(&m.board, &m.period, &m.key, &m.sort, &m.at, &m.done); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		list = append(list, m)
+	}
+	rows.Close()
+	out := []resultOut{}
+	upto := seen
+	medals := []string{"gold", "silver", "bronze"}
+	for _, m := range list {
+		if m.done.After(upto) {
+			upto = m.done
+		}
+		var ahead, total int
+		if err := a.db.QueryRow(ctx, `SELECT
+			count(*) FILTER (WHERE e.sort > $4 OR (e.sort = $4 AND (e.at < $5 OR (e.at = $5 AND e.player_id < $6)))),
+			count(*)
+			FROM board_entries e JOIN players pl ON pl.id = e.player_id
+			WHERE e.board=$1 AND e.period=$2 AND e.pkey=$3 AND NOT pl.banned`,
+			m.board, m.period, m.key, m.sort, m.at, p.ID).Scan(&ahead, &total); err != nil {
+			return nil, err
+		}
+		res := resultOut{Board: m.board, Period: m.period, Key: m.key, Rank: ahead + 1, Total: total, Value: m.sort}
+		if BoardDefs[m.board].Asc {
+			res.Value = -m.sort
+		}
+		var coins, rank int
+		err := a.db.QueryRow(ctx, `SELECT coins, rank FROM rewards WHERE player_id=$1 AND board=$2 AND period=$3 AND pkey=$4`,
+			p.ID, m.board, m.period, m.key).Scan(&coins, &rank)
+		if err == nil {
+			res.Coins = coins
+			if rank >= 1 && rank <= 3 {
+				res.Medal = medals[rank-1]
+			}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return nil, err
+		}
+		out = append(out, res)
+	}
+	return map[string]any{"results": out, "upto": upto.UTC().Format(time.RFC3339Nano)}, nil
+}
+
+func (a *App) ackResults(r *http.Request, body []byte) (any, error) {
+	ctx := r.Context()
+	p, err := a.auth(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	var req struct {
+		Upto string `json:"upto"`
+	}
+	if json.Unmarshal(body, &req) != nil {
+		return nil, errf(400, "bad_body")
+	}
+	t, err := time.Parse(time.RFC3339Nano, req.Upto)
+	if err != nil {
+		return nil, errf(400, "bad_body")
+	}
+	if t.After(a.now()) {
+		t = a.now()
+	}
+	_, err = a.db.Exec(ctx, `UPDATE players SET results_seen_at = $2 WHERE id = $1 AND results_seen_at < $2`, p.ID, t)
+	return map[string]any{"ok": true}, err
+}
+
 // ---------- ödüller ----------
 
 type rewardOut struct {
@@ -659,5 +764,7 @@ func (a *App) Routes() http.Handler {
 	m.HandleFunc("GET /v1/board", a.handle(a.board))
 	m.HandleFunc("GET /v1/rewards", a.handle(a.rewards))
 	m.HandleFunc("POST /v1/rewards/ack", a.handle(a.ackRewards))
+	m.HandleFunc("GET /v1/results", a.handle(a.results))
+	m.HandleFunc("POST /v1/results/ack", a.handle(a.ackResults))
 	return m
 }

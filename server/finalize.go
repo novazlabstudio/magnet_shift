@@ -45,7 +45,7 @@ func (a *App) finalizeOne(ctx context.Context, per, key string) error {
 		return err
 	}
 	defer tx.Rollback(ctx)
-	tag, err := tx.Exec(ctx, `INSERT INTO finalized (period, pkey) VALUES ($1,$2) ON CONFLICT DO NOTHING`, per, key)
+	tag, err := tx.Exec(ctx, `INSERT INTO finalized (period, pkey, done_at) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING`, per, key, a.now())
 	if err != nil {
 		return err
 	}
